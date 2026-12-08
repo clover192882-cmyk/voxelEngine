@@ -98,7 +98,7 @@ export class AdaptiveResolution {
     if (this.averageFrameMs > targetFrameMs * 1.15) {
       this.highSamples++
       this.lowSamples = 0
-    } else if (this.averageFrameMs < targetFrameMs * 0.85) {
+    } else if (this.averageFrameMs < targetFrameMs * 1.05) {
       this.lowSamples++
       this.highSamples = 0
     } else {
