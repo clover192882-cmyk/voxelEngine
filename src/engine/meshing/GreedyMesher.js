@@ -18,12 +18,39 @@ const isBlockOpaque = (id, definitions) => {
   return definitions.get(id)?.opaque ?? true
 }
 
-function meshPass(padded, index, dimensions, definitions, algorithm, transparentPass) {
+function createBinaryMetadata(definitions) {
+  let maxId = 0
+  for (const id of definitions.keys()) maxId = Math.max(maxId, id)
+  // Keep the per-pass material-row bitsets small for custom, sparse registries.
+  if (maxId > 63) return null
+
+  const opaqueById = new Uint8Array(maxId + 1)
+  opaqueById.fill(1)
+  const faceTilesById = new Uint16Array((maxId + 1) * 6)
+  let maxFaceTile = 0
+  for (let id = 0; id <= maxId; id++) {
+    opaqueById[id] = isBlockOpaque(id, definitions) ? 1 : 0
+    for (let axis = 0; axis < 3; axis++) for (let sign = 0; sign < 2; sign++) {
+      const tile = faceTexture(id, axis, Boolean(sign), definitions)
+      faceTilesById[id * 6 + axis * 2 + sign] = tile
+      maxFaceTile = Math.max(maxFaceTile, tile)
+    }
+  }
+  return { opaqueById, faceTilesById, rowCodeCount: Math.max(maxId, maxFaceTile) + 2 }
+}
+
+function meshPass(padded, index, dimensions, definitions, algorithm, transparentPass, binaryMetadata) {
   const [sizeX, sizeY, sizeZ] = dimensions
   const positions = [], uvs = [], tiles = [], indices = []
   const axisSize = [sizeX, sizeY, sizeZ]
   const coord = [0, 0, 0]
-  const binaryBlocks = algorithm === 'binary' ? new Uint16Array(Math.max(...dimensions)) : null
+  const maxDimension = Math.max(...dimensions)
+  const binaryBlocks = algorithm === 'binary' ? new Uint16Array(maxDimension) : null
+  const binaryRowMasks = binaryMetadata
+    ? new Uint16Array(binaryMetadata.rowCodeCount * maxDimension)
+    : null
+  const binaryRowCoverage = binaryRowMasks ? new Uint16Array(maxDimension) : null
+  const stride = [1, sideX * sideZ, sideX]
 
   for (let axis = 0; axis < 3; axis++) {
     const u = (axis + 1) % 3
@@ -34,21 +61,34 @@ function meshPass(padded, index, dimensions, definitions, algorithm, transparent
       const size = axisSize[axis], widthSize = axisSize[u], heightSize = axisSize[v]
       const mask = new Uint16Array(widthSize * heightSize)
       for (let slice = 0; slice < size; slice++) {
+        if (algorithm === 'binary') mask.fill(0)
+        if (binaryRowMasks) binaryRowMasks.fill(0)
+        if (binaryRowCoverage) binaryRowCoverage.fill(0, 0, heightSize)
+        let binaryMergeCompatible = Boolean(binaryRowMasks)
         let n = 0
         for (let j = 0; j < heightSize; j++) {
           if (algorithm === 'binary' && widthSize <= 16) {
             let occupied = 0, hiddenFaces = 0
+            coord[axis] = slice
+            coord[u] = 0
+            coord[v] = j
+            const rowIndex = index(coord[0], coord[1], coord[2])
+            const rowStride = stride[u]
+            const neighborOffset = step * stride[axis]
             for (let i = 0; i < widthSize; i++) {
-              coord[axis] = slice; coord[u] = i; coord[v] = j
-              const block = padded[index(coord[0], coord[1], coord[2])]
+              const currentIndex = rowIndex + i * rowStride
+              const block = padded[currentIndex]
               binaryBlocks[i] = block
               if (block === BLOCKS.AIR) continue
-              const opaque = isBlockOpaque(block, definitions)
+              const opaque = binaryMetadata && block < binaryMetadata.opaqueById.length
+                ? binaryMetadata.opaqueById[block] !== 0
+                : isBlockOpaque(block, definitions)
               if (transparentPass ? opaque : !opaque) continue
               occupied |= 1 << i
-              coord[axis] = slice + step
-              const neighbor = padded[index(coord[0], coord[1], coord[2])]
-              const neighborOpaque = isBlockOpaque(neighbor, definitions)
+              const neighbor = padded[currentIndex + neighborOffset]
+              const neighborOpaque = binaryMetadata && neighbor < binaryMetadata.opaqueById.length
+                ? binaryMetadata.opaqueById[neighbor] !== 0
+                : isBlockOpaque(neighbor, definitions)
               const hidden = transparentPass
                 ? neighbor !== BLOCKS.AIR && (neighbor === block || neighborOpaque)
                 : neighborOpaque
@@ -58,9 +98,21 @@ function meshPass(padded, index, dimensions, definitions, algorithm, transparent
             while (exposed) {
               const bit = exposed & -exposed
               const i = 31 - Math.clz32(bit)
-              mask[j * widthSize + i] = transparentPass
-                ? binaryBlocks[i] + 1
-                : faceTexture(binaryBlocks[i], axis, positive, definitions) + 1
+              const block = binaryBlocks[i]
+              const faceIndex = block * 6 + axis * 2 + sign
+              const encodedTile = transparentPass
+                ? block + 1
+                : (binaryMetadata && faceIndex < binaryMetadata.faceTilesById.length
+                  ? binaryMetadata.faceTilesById[faceIndex]
+                  : faceTexture(block, axis, positive, definitions)) + 1
+              mask[j * widthSize + i] = encodedTile
+              if (binaryRowMasks && encodedTile > 0 && encodedTile < binaryMetadata.rowCodeCount) {
+                const rowBit = 1 << i
+                binaryRowMasks[encodedTile * maxDimension + j] |= rowBit
+                binaryRowCoverage[j] |= rowBit
+              } else if (binaryRowMasks && encodedTile !== 0) {
+                binaryMergeCompatible = false
+              }
               exposed &= exposed - 1
             }
             n += widthSize
@@ -84,6 +136,40 @@ function meshPass(padded, index, dimensions, definitions, algorithm, transparent
               ? block + 1
               : faceTexture(block, axis, positive, definitions) + 1
           }
+        }
+
+        if (binaryRowMasks && binaryMergeCompatible) {
+          for (let j = 0; j < heightSize; j++) {
+            let remaining = binaryRowCoverage[j]
+            while (remaining) {
+              const firstBit = remaining & -remaining
+              const i = 31 - Math.clz32(firstBit)
+              const encodedTile = mask[j * widthSize + i]
+              const rowStart = encodedTile * maxDimension
+              const rowBits = binaryRowMasks[rowStart + j] >>> i
+              const columnsLeft = widthSize - i
+              const columnMask = (1 << columnsLeft) - 1
+              const gapBits = (~rowBits) & columnMask
+              const width = gapBits
+                ? 31 - Math.clz32(gapBits & -gapBits)
+                : columnsLeft
+              const span = ((1 << width) - 1) << i
+              const block = transparentPass ? encodedTile - 1 : BLOCKS.AIR
+              const tile = transparentPass
+                ? faceTexture(block, axis, positive, definitions)
+                : encodedTile - 1
+              let height = 1
+              while (j + height < heightSize && (binaryRowMasks[rowStart + j + height] & span) === span) height++
+              appendQuad(axis, u, v, positive, slice, i, j, width, height, tile, positions, uvs, tiles, indices,
+                transparentPass && block === BLOCKS.WATER ? -WATER_SURFACE_PIXEL : 0)
+              for (let dy = 0; dy < height; dy++) {
+                binaryRowMasks[rowStart + j + dy] &= ~span
+                binaryRowCoverage[j + dy] &= ~span
+              }
+              remaining = binaryRowCoverage[j]
+            }
+          }
+          continue
         }
 
         n = 0
@@ -129,6 +215,7 @@ export function meshVoxelSection(read, sx, sy, sz, size, registry = [], { algori
   if (![sizeX, sizeY, sizeZ].every((n) => Number.isInteger(n) && n > 0)) throw new RangeError('Mesh dimensions must be positive integers')
   if (algorithm === 'binary' && Math.max(...dimensions) > 16) throw new RangeError('Binary meshing currently supports sections up to 16 voxels per axis')
   const definitions = new Map(registry.map((block) => [block.id, block]))
+  const binaryMetadata = algorithm === 'binary' ? createBinaryMetadata(definitions) : null
   const [sideX, sideY, sideZ] = dimensions.map((n) => n + 2)
   const padded = new Uint16Array(sideX * sideY * sideZ)
   const index = (x, y, z) => (x + 1) + sideX * ((z + 1) + sideZ * (y + 1))
@@ -143,8 +230,8 @@ export function meshVoxelSection(read, sx, sy, sz, size, registry = [], { algori
     }
   }
 
-  const opaque = meshPass(padded, index, dimensions, definitions, algorithm, false)
-  const transparent = hasTransparent ? meshPass(padded, index, dimensions, definitions, algorithm, true) : null
+  const opaque = meshPass(padded, index, dimensions, definitions, algorithm, false, binaryMetadata)
+  const transparent = hasTransparent ? meshPass(padded, index, dimensions, definitions, algorithm, true, binaryMetadata) : null
   return {
     ...opaque,
     transparent: transparent && transparent.quadCount > 0 ? transparent : null,

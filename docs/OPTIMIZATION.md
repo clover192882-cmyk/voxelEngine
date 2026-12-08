@@ -15,7 +15,7 @@
 - Sandbox tree placement resolves close, vertically overlapping trunk candidates with a deterministic seed-based priority, preventing adjacent tree placements from reading as a doubled trunk across section boundaries.
 - Section replacements are staged hidden while the old mesh remains visible. After the renderer submits the replacement buffers, one post-render commit swaps visibility and retires the prior geometry.
 - Press `L` or use the HUD control to show LOD colors: cyan (1), green (2), amber (4), red (8).
-- A bitmask face-extraction path is available with `meshing.algorithm: 'binary'` for sections up to 16 voxels per axis. The scalar greedy mesher remains the default correctness reference; the binary path is experimental until compared with the same benchmark scenes.
+- A bitmask path is available with `meshing.algorithm: 'binary'` for sections up to 16 voxels per axis. It extracts exposed faces and merges same-material rectangles with row bitmasks, reuses its block-row buffer, and precomputes opacity and face-texture lookups for compact registries. The scalar greedy mesher remains the default correctness reference; the binary path is experimental until compared with the same benchmark scenes.
 - LOD results carry their step and section revision, so results from an older movement or edit are discarded before upload.
 - Section boundary faces are kept visible as a conservative seam guard so adjacent meshes with different LOD sampling cannot leave open terrain cracks. This adds some boundary overdraw; transition meshes remain a later optimization.
 - Streaming residency is limited to the configured square `farRadius`; the upper bound is 14 columns (841 columns, excluding vertical sections).
