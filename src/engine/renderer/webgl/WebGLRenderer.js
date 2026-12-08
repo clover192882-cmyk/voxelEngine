@@ -28,7 +28,14 @@ function translateShader(source, stage) {
   code = code.replace(/\battribute\b/g, 'in').replace(/\bvarying\b/g, stage === VERTEX ? 'out' : 'in').replace(/\btexture2D\b/g, 'texture').replace(/\btextureCube\b/g, 'texture')
   if (stage === FRAGMENT) code = code.replace(/\bgl_FragColor\b/g, 'engineFragColor').replace(/precision\s+\w+\s+float\s*;/, (p) => p)
   const precision = stage === FRAGMENT ? 'precision highp float;\nprecision highp int;\nout vec4 engineFragColor;\n' : 'precision highp float;\nprecision highp int;\n'
-  return `#version 300 es\n${precision}${code}`
+  const inputs = stage === VERTEX ? `
+in vec2 uv;
+in vec3 position;
+in vec3 normal;
+uniform mat3 normalMatrix;
+uniform mat4 projectionMatrix, modelMatrix, viewMatrix, modelViewMatrix;
+` : ''
+  return `#version 300 es\n${precision}precision highp sampler2DArray;\nprecision highp sampler3D;\n${inputs}${code}`
 }
 
 export class WebGLRenderer {
@@ -139,6 +146,7 @@ export class WebGLRenderer {
     if(material.side===DoubleSide)gl.disable(gl.CULL_FACE);else{gl.enable(gl.CULL_FACE);gl.cullFace(material.side===BackSide?gl.FRONT:gl.BACK);gl.frontFace(gl.CCW)}
     const world=object.matrixWorld??new Matrix4(),view=camera.matrixWorldInverse,modelView=new Matrix4().multiplyMatrices(view,world),normal=new Matrix3().getNormalMatrix(modelView),projection=camera.projectionMatrix
     let unit=0
+    this._setUniform(record,'viewMatrix',view,unit)
     for(const [name,value] of Object.entries(material.uniforms??{}))unit=this._setUniform(record,name,value?.value,unit)
     unit=this._setUniform(record,'projectionMatrix',projection,unit);unit=this._setUniform(record,'modelMatrix',world,unit);unit=this._setUniform(record,'modelViewMatrix',modelView,unit);unit=this._setUniform(record,'normalMatrix',normal,unit);unit=this._setUniform(record,'cameraPosition',camera.position,unit)
     let geometry=object.geometry,buffer

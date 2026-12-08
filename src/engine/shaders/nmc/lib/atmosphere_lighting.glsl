@@ -245,12 +245,11 @@ vec3 atmoLinearToSRGB(vec3 color) {
   return mix(high, low, 1.0 - step(vec3(0.0031308), color));
 }
 
-vec3 evaluateAtmosphericSurface(vec3 albedo, vec3 normal, vec3 worldPosition) {
+vec3 evaluateAtmosphericSurface(vec3 albedo, vec3 normal, vec3 worldPosition, float shadowVisibility) {
   vec3 n = normalize(normal);
   vec3 sunDirection = normalize(uSunDirection);
   float NoL = max(dot(n, sunDirection), 0.0);
   float cloudVisibility = atmoCloudShadow(worldPosition, sunDirection);
-  float shadowVisibility = atmoDirectionalShadowVisibility();
   vec3 direct = getSunIrradiance(worldPosition) * NoL * cloudVisibility * shadowVisibility;
   vec3 moonDirect = getMoonIrradiance(worldPosition) * max(dot(n, -sunDirection), 0.0);
   vec3 sky = getSkyIrradiance(worldPosition, n);

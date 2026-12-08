@@ -60,7 +60,7 @@ void main() {
     return;
   }
 
-  vec3 radiance = evaluateAtmosphericSurface(albedo, normal, vWorldPosition);
+  vec3 radiance = evaluateAtmosphericSurface(albedo, normal, vWorldPosition, sunVisibility);
   vec3 atmosphereTransmittance;
   vec3 inScattering = evaluateAtmosphereSegment(uCameraPosition, vWorldPosition, atmosphereTransmittance);
   radiance = radiance * atmosphereTransmittance + inScattering;

@@ -6,6 +6,7 @@
 #include "./lib/atmosphere_parameters.glsl"
 #include "./lib/atmosphere_lighting.glsl"
 varying vec2 vSkinUv;
+uniform mat4 uShadowMatrix;
 varying vec3 vWorldPosition;
 varying vec3 vWorldNormal;
 
@@ -15,7 +16,7 @@ void main() {
 
   vec3 normal = normalize(vWorldNormal);
   vec3 sunDirection = normalize(uSunDirection);
-  float sunVisibility = atmoDirectionalShadowVisibility();
+  float sunVisibility = atmoDirectionalShadowVisibility(uShadowMatrix * vec4(vWorldPosition, 1.0));
   if (uDebugMode == 17) {
     gl_FragColor = vec4(vec3(sunVisibility), 1.0);
     return;
@@ -52,7 +53,7 @@ void main() {
   vec3 radiance = evaluateAtmosphericSurface(
     max(diffuse.rgb, vec3(0.0)),
     normal,
-    vWorldPosition
+    vWorldPosition, sunVisibility
   );
   vec3 atmosphereTransmittance;
   vec3 inScattering = evaluateAtmosphereSegment(uCameraPosition, vWorldPosition, atmosphereTransmittance);
