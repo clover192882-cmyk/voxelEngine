@@ -318,7 +318,7 @@ export class Renderer {
     const gpuMs = this.gpuTimer.poll()
     this.gpuTimer.begin()
     if (this.environment.enabled) {
-      this.atmospherePipeline?.render(delta, this.environment.clouds || this.sceneColorCaptureEnabled)
+      this.atmospherePipeline?.render(delta, this.sceneColorCaptureEnabled)
       if (this.atmospherePipeline) this.sharedUniforms.sunDirection.value.copy(this.atmospherePipeline.sunDirection)
     }
     if (this.environment.enabled && this.atmospherePipeline) this.atmospherePipeline.renderMainScene()

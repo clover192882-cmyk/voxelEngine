@@ -93,6 +93,7 @@ vec3 getMoonIrradiance(vec3 worldPosition) {
   float moonElevation = dot(up, moonDirection);
   float visibility = (1.0 - smoothstep(-0.08, 0.02, sunElevation))
     * smoothstep(-0.02, 0.04, moonElevation);
+  if (visibility <= 0.0) return vec3(0.0);
   vec3 moonTransmittance = getSunTransmittance(worldPosition, moonDirection);
   return vec3(0.72, 0.80, 1.0) * uSolarIrradiance
     * (uSunIntensity * uMoonIntensity * visibility) * moonTransmittance;
@@ -168,7 +169,7 @@ vec3 evaluateAtmosphereSegment(vec3 startWorld, vec3 endWorld, out vec3 transmit
   float moonPhaseM = atmoMiePhase(dot(viewDirection, moonDirection));
 
   const int MAX_AERIAL_STEPS = 8;
-  int aerialSteps = clamp(uAerialSteps, 1, MAX_AERIAL_STEPS);
+  int aerialSteps = distanceMeters < 500.0 ? 1 : clamp(uAerialSteps, 1, MAX_AERIAL_STEPS);
   float stepWorld = distanceWorld / float(aerialSteps);
   float stepMeters = distanceMeters / float(aerialSteps);
   vec3 viewTransmittance = vec3(1.0);
@@ -181,7 +182,6 @@ vec3 evaluateAtmosphereSegment(vec3 startWorld, vec3 endWorld, out vec3 transmit
     float height = max(length(planetPosition) - PLANET_RADIUS, 0.0);
     float densityR = atmoRayleighDensity(height);
     float densityM = atmoMieDensity(height);
-    float densityO = atmoOzoneDensity(height);
     float localHeight = max(sampleWorld.y * uWorldToMeters - uFogBaseHeight, 0.0);
     float localDensity = max(uFogDensity, 0.0)
       * exp(-localHeight * max(uFogHeightFalloff, 0.0));

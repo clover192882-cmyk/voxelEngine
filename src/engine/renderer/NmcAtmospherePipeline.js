@@ -611,6 +611,7 @@ export class NmcAtmospherePipeline {
     this.sceneCaptured = Boolean(captureOpaque)
     this.sceneCompositeMesh.visible = this.sceneCaptured
     if (this.sceneCaptured) this.captureScene()
+    else this.uniforms.uHasSceneDepth.value = 0
     const { renderer, camera, uniforms } = this
     if (this.cloudsEnabled) {
       renderer.setRenderTarget(this.cloudRawTarget)
