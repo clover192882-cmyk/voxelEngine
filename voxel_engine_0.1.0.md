@@ -7,7 +7,7 @@
 **Platform:** Web browser  
 **Language:** JavaScript ES Modules  
 **Rendering backend:** Three.js / WebGL 2  
-**Development approach:** Renderer-first, mobile-first, modular architecture  
+**Development approach:** Renderer-first, modular architecture
 
 ---
 
@@ -1007,8 +1007,6 @@ The engine must distinguish rendering submission metrics from independently meas
 
 ## 20. Performance Targets
 
-Initial reference device: Vivo Y39 5G.
-
 | Metric | Engineering objective |
 | --- | --- |
 | Target rendering rate | 60 FPS |
@@ -1211,7 +1209,7 @@ Advanced optimizations that have not passed benchmarks shall be marked experimen
 
 **Name:** Voxel Engine
 
-**Description:** A lightweight, high-performance, web-native voxel engine designed for massive procedural worlds and mobile hardware.
+**Description:** A lightweight, high-performance, web-native voxel engine designed for massive procedural worlds.
 
 **Core philosophy:** Generate less. Process less. Render smarter.
 
