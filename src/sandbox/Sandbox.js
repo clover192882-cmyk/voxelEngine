@@ -19,6 +19,12 @@ export class Sandbox {
     this.yaw = 0
     this.pitch = -0.24
     this.jumpQueued = false
+    this.touchMovement = { forward: 0, right: 0 }
+    this.touchLookPointer = null
+    this.touchLookPosition = null
+    this.breakPointer = null
+    this.breakHeld = false
+    this.breakRepeatTimer = 0
     this.eyeHeight = 1.62
     this.lastHud = 0
     this.lodColorDebug = false
@@ -73,7 +79,15 @@ export class Sandbox {
       const code = movementCode(event)
       if (code) this.keys.delete(code)
     })
-    this.listen(window, 'blur', () => { this.keys.clear(); this.jumpQueued = false })
+    this.listen(window, 'blur', () => {
+      this.keys.clear()
+      this.jumpQueued = false
+      this.touchMovement.forward = 0
+      this.touchMovement.right = 0
+      this.breakHeld = false
+      this.breakPointer = null
+    })
+    this.bindTouchControls()
     this.listen(document, 'pointerlockchange', () => {
       const locked = document.pointerLockElement === this.canvas
       if (this.pointerLocked && !locked) this.keys.clear()
@@ -84,13 +98,98 @@ export class Sandbox {
       this.rotate(event.movementX, event.movementY)
     })
     this.listen(this.canvas, 'pointerdown', (event) => {
-      if (event.pointerType !== 'touch' && event.button === 0) {
+      if (event.pointerType === 'touch') {
+        this.touchLookPointer = event.pointerId
+        this.touchLookPosition = { x: event.clientX, y: event.clientY }
+        this.canvas.setPointerCapture?.(event.pointerId)
+        event.preventDefault()
+      } else if (event.button === 0) {
         if (!document.pointerLockElement) this.canvas.requestPointerLock?.()
         this.edit('remove')
       }
     })
+    this.listen(this.canvas, 'pointermove', (event) => {
+      if (event.pointerType !== 'touch' || event.pointerId !== this.touchLookPointer || !this.touchLookPosition) return
+      this.rotate(event.clientX - this.touchLookPosition.x, event.clientY - this.touchLookPosition.y)
+      this.touchLookPosition = { x: event.clientX, y: event.clientY }
+    })
+    const endTouchLook = (event) => {
+      if (event.pointerId !== this.touchLookPointer) return
+      this.touchLookPointer = null
+      this.touchLookPosition = null
+    }
+    this.listen(this.canvas, 'pointerup', endTouchLook)
+    this.listen(this.canvas, 'pointercancel', endTouchLook)
+    this.listen(this.canvas, 'lostpointercapture', endTouchLook)
     this.listen(this.canvas, 'contextmenu', (event) => { event.preventDefault(); this.edit('place') })
     this.listen(this.canvas, 'auxclick', (event) => { if (event.button === 2) event.preventDefault() })
+  }
+
+  bindTouchControls() {
+    const controls = document.querySelector('#touch-controls')
+    const pad = document.querySelector('#move-pad')
+    const knob = document.querySelector('#move-knob')
+    const breakButton = document.querySelector('#touch-break')
+    if (!controls || !pad || !knob || !breakButton) return
+    const supportsTouch = navigator.maxTouchPoints > 0 || window.matchMedia?.('(pointer: coarse)').matches
+    if (!supportsTouch) return
+    controls.hidden = false
+
+    const updatePad = (event) => {
+      const bounds = pad.getBoundingClientRect()
+      const radius = Math.min(bounds.width, bounds.height) * 0.36
+      let dx = event.clientX - (bounds.left + bounds.width / 2)
+      let dy = event.clientY - (bounds.top + bounds.height / 2)
+      const distance = Math.hypot(dx, dy)
+      if (distance > radius) { dx *= radius / distance; dy *= radius / distance }
+      this.touchMovement.right = dx / radius
+      this.touchMovement.forward = -dy / radius
+      knob.style.left = `calc(50% + ${dx}px)`
+      knob.style.top = `calc(50% + ${dy}px)`
+    }
+    const resetPad = () => {
+      this.touchMovement.forward = 0
+      this.touchMovement.right = 0
+      knob.style.left = '50%'
+      knob.style.top = '50%'
+    }
+    this.listen(pad, 'pointerdown', (event) => {
+      event.preventDefault()
+      pad.setPointerCapture(event.pointerId)
+      updatePad(event)
+    })
+    this.listen(pad, 'pointermove', (event) => {
+      if (pad.hasPointerCapture(event.pointerId)) updatePad(event)
+    })
+    this.listen(pad, 'pointerup', resetPad)
+    this.listen(pad, 'pointercancel', resetPad)
+    this.listen(pad, 'lostpointercapture', resetPad)
+
+    this.listen(document.querySelector('#touch-jump'), 'pointerdown', (event) => {
+      event.preventDefault()
+      this.jumpQueued = true
+    })
+    this.listen(document.querySelector('#touch-place'), 'pointerdown', (event) => {
+      event.preventDefault()
+      this.edit('place')
+    })
+    this.listen(breakButton, 'pointerdown', (event) => {
+      event.preventDefault()
+      this.breakPointer = event.pointerId
+      breakButton.setPointerCapture(event.pointerId)
+      this.breakHeld = true
+      this.breakRepeatTimer = 0
+      this.edit('remove')
+    })
+    const stopBreaking = (event) => {
+      if (event.pointerId !== this.breakPointer) return
+      this.breakPointer = null
+      this.breakHeld = false
+      this.breakRepeatTimer = 0
+    }
+    this.listen(breakButton, 'pointerup', stopBreaking)
+    this.listen(breakButton, 'pointercancel', stopBreaking)
+    this.listen(breakButton, 'lostpointercapture', stopBreaking)
   }
 
   rotate(dx, dy) {
@@ -101,8 +200,8 @@ export class Sandbox {
   update(dt) {
     const camera = this.engine.renderer.camera
     const pad = navigator.getGamepads?.().find((gamepad) => gamepad?.connected)
-    const forward = (this.keys.has('KeyW') ? 1 : 0) - (this.keys.has('KeyS') ? 1 : 0) - (pad?.axes[1] ?? 0)
-    const right = (this.keys.has('KeyD') ? 1 : 0) - (this.keys.has('KeyA') ? 1 : 0) + (pad?.axes[0] ?? 0)
+    const forward = (this.keys.has('KeyW') ? 1 : 0) - (this.keys.has('KeyS') ? 1 : 0) - (pad?.axes[1] ?? 0) + this.touchMovement.forward
+    const right = (this.keys.has('KeyD') ? 1 : 0) - (this.keys.has('KeyA') ? 1 : 0) + (pad?.axes[0] ?? 0) + this.touchMovement.right
     const jump = this.jumpQueued || Boolean(pad?.buttons[0]?.pressed)
     this.jumpQueued = false
     if (pad) {
@@ -113,6 +212,13 @@ export class Sandbox {
     this.player.update(Math.min(dt, 0.05), { forward, right, jump }, this.yaw)
     camera.position.set(this.player.position.x, this.player.position.y + this.eyeHeight, this.player.position.z)
     camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
+    if (this.breakHeld) {
+      this.breakRepeatTimer += Math.min(dt, 0.05)
+      if (this.breakRepeatTimer >= 0.18) {
+        this.breakRepeatTimer = 0
+        this.edit('remove')
+      }
+    }
     this.updateHud()
   }
 
@@ -161,5 +267,9 @@ export class Sandbox {
     for (const dispose of this.disposers.splice(0)) dispose()
     this.keys.clear()
     this.jumpQueued = false
+    this.touchMovement.forward = 0
+    this.touchMovement.right = 0
+    this.breakHeld = false
+    this.breakPointer = null
   }
 }

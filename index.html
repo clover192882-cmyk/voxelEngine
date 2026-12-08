@@ -16,6 +16,16 @@
         <pre id="stats" hidden>Starting engine…</pre>
       </section>
       <div id="crosshair" aria-hidden="true">+</div>
+      <nav id="touch-controls" aria-label="Touch controls" hidden>
+        <div id="move-pad" role="application" aria-label="Move">
+          <span id="move-knob" aria-hidden="true"></span>
+        </div>
+        <div id="touch-actions">
+          <button id="touch-jump" type="button">Jump</button>
+          <button id="touch-place" type="button">Place</button>
+          <button id="touch-break" type="button" aria-label="Hold to break blocks">Break</button>
+        </div>
+      </nav>
       <div id="error" role="alert" hidden></div>
     </main>
     <script type="module" src="/src/sandbox/main.js"></script>
