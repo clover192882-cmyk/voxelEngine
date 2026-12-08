@@ -1,4 +1,4 @@
-uniform sampler2D atlas;
+uniform sampler2DArray atlas;
 uniform vec3 sunDirection;
 uniform vec3 fogColor;
 uniform float fogNear;
@@ -22,10 +22,7 @@ varying vec3 vViewPosition;
 
 void main() {
   float tile = floor(vTile + 0.5);
-  // CanvasTexture uploads are vertically flipped: map logical top-row tiles to high V.
-  vec2 tileOffset = vec2(mod(tile, 4.0), 3.0 - floor(tile / 4.0));
-  vec2 atlasUv = (tileOffset + fract(vUv)) / vec2(4.0, 4.0);
-  vec4 texel = texture2D(atlas, atlasUv);
+  vec4 texel = texture(atlas, vec3(vUv, tile));
   vec3 surfaceNormal = normalize(vNormal);
   float waveA = 0.0;
   float waveB = 0.0;

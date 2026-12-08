@@ -17,7 +17,7 @@ import {
 } from 'three'
 import vertexShader from '../shaders/voxelVertex.glsl'
 import fragmentShader from '../shaders/voxelFragment.glsl'
-import { createTextureAtlas } from './TextureAtlas.js'
+import { createBlockTextureArray } from './TextureAtlas.js'
 import { NmcAtmospherePipeline } from './NmcAtmospherePipeline.js'
 import { GPUTimer } from '../diagnostics/GPUTimer.js'
 import { AdaptiveResolution } from './AdaptiveResolution.js'
@@ -48,7 +48,7 @@ export class Renderer {
     this.scene.add(new HemisphereLight(0xd5eeed, 0x6e765d, 1.25))
     this.sun = sun
 
-    this.atlas = null
+    this.blockTextureArray = null
     this.sharedUniforms = {
       atlas: { value: null },
       lodDebug: { value: 0 },
@@ -108,20 +108,20 @@ export class Renderer {
   }
 
   async initialize() {
-    this.atlas = await createTextureAtlas()
-    this.sharedUniforms.atlas.value = this.atlas
+    this.blockTextureArray = await createBlockTextureArray(this.renderer.capabilities.getMaxAnisotropy())
+    this.sharedUniforms.atlas.value = this.blockTextureArray
     if (this.environment.enabled) this.ensureAtmospherePipeline()
     this.applyEnvironmentMaterials()
     return this
   }
 
   ensureAtmospherePipeline() {
-    if (this.atmospherePipeline || !this.atlas) return this.atmospherePipeline
+    if (this.atmospherePipeline || !this.blockTextureArray) return this.atmospherePipeline
     this.atmospherePipeline = new NmcAtmospherePipeline(this.renderer, this.scene, this.camera, {
       ...this.config.environment,
       ...this.environment,
       sun: this.sun,
-    }).initialize(this.atlas.userData.blockTextureArray)
+    }).initialize(this.blockTextureArray)
     const size = this.renderer.getSize(new Vector2())
     this.atmospherePipeline.resize(size.x, size.y)
     this.atmospherePipeline.setEnabled(this.environment.enabled)
@@ -330,12 +330,11 @@ export class Renderer {
   dispose() {
     this.resizeObserver.disconnect()
     if (this.atmospherePipeline) this.atmospherePipeline.dispose()
-    else this.atlas?.userData.blockTextureArray?.dispose()
+    else this.blockTextureArray?.dispose()
     this.scene.clear()
     this.material.dispose()
     this.transparentMaterial.dispose()
     this.disposeSceneColorTarget()
-    this.atlas?.dispose()
     this.gpuTimer.dispose()
     this.renderer.dispose()
   }

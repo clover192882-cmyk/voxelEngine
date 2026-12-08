@@ -1,4 +1,4 @@
-import { CanvasTexture, DataArrayTexture, NearestFilter, RGBAFormat, RepeatWrapping, SRGBColorSpace, UnsignedByteType } from 'three'
+import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, RepeatWrapping, SRGBColorSpace, UnsignedByteType } from 'three'
 import woodEndUrl from './textures/blocks/wood_end.png?url'
 import grassTopUrl from './textures/blocks/grass_top.png?url'
 import dirtUrl from './textures/blocks/dirt.png?url'
@@ -22,8 +22,8 @@ const TILE_URLS = [
   waterUrl,
 ]
 
-/** Load the authored 16x16 PNGs and pack them into one GPU texture. */
-export async function createTextureAtlas() {
+/** Load the authored 16x16 PNGs into filtered, independently mipmapped array layers. */
+export async function createBlockTextureArray(maxAnisotropy = 1) {
   const tileSize = 16
   const images = await Promise.all(TILE_URLS.map(async (url) => {
     const response = await fetch(url)
@@ -55,23 +55,17 @@ export async function createTextureAtlas() {
     image.close()
   })
 
-  const texture = new CanvasTexture(canvas)
-  texture.magFilter = NearestFilter
-  texture.minFilter = NearestFilter
-  texture.generateMipmaps = false
-  texture.colorSpace = SRGBColorSpace
-  texture.needsUpdate = true
   const layerTexture = new DataArrayTexture(arrayData, tileSize, tileSize, images.length)
   layerTexture.format = RGBAFormat
   layerTexture.type = UnsignedByteType
   layerTexture.colorSpace = SRGBColorSpace
-  layerTexture.magFilter = NearestFilter
-  layerTexture.minFilter = NearestFilter
+  layerTexture.magFilter = LinearFilter
+  layerTexture.minFilter = LinearMipmapLinearFilter
   layerTexture.wrapS = RepeatWrapping
   layerTexture.wrapT = RepeatWrapping
   layerTexture.unpackAlignment = 1
-  layerTexture.generateMipmaps = false
+  layerTexture.generateMipmaps = true
+  layerTexture.anisotropy = Math.max(1, Math.min(maxAnisotropy, 8))
   layerTexture.needsUpdate = true
-  texture.userData.blockTextureArray = layerTexture
-  return texture
+  return layerTexture
 }
