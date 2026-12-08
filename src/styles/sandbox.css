@@ -1,33 +1,12 @@
-:root { color-scheme: dark; font-family: Consolas, 'Courier New', monospace; background: #10191b; color: #e7eee5; font-synthesis: none; }
+:root { color-scheme: dark; font-family: Consolas, 'Courier New', monospace; background: #10191b; color: #fff; font-synthesis: none; }
 * { box-sizing: border-box; }
 html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
 #app { position: relative; background: #10191b; }
 #viewport { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
-#hud { position: absolute; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); max-width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow: auto; padding: 14px 16px; border: 1px solid #a5d6b638; border-radius: 10px; background: #10191bcc; backdrop-filter: blur(12px); box-shadow: 0 10px 30px #0004; pointer-events: none; }
-#hud strong { display: block; color: #d9edc9; font: 700 14px 'Segoe UI', sans-serif; letter-spacing: .12em; }
-#hud strong span { color: #90ad94; font: 11px Consolas, 'Courier New', monospace; letter-spacing: 0; }
-#settings-toggle { margin-top: 8px; padding: 6px 9px; border: 1px solid #a5d6b650; border-radius: 6px; color: #d9edc9; background: #20332c; font: 10px Consolas, 'Courier New', monospace; pointer-events: auto; }
-#settings-panel { margin-top: 6px; padding: 8px; border: 1px solid #a5d6b626; border-radius: 6px; color: #c3d0c4; font-size: 10px; pointer-events: auto; }
-#settings-panel[hidden], #stats-primary[hidden], #profiler-details[hidden] { display: none; }
-#stats { margin-top: 8px; color: #c3d0c4; font-size: 11px; line-height: 1.55; white-space: pre-line; }
-#stats-primary { display: none; margin-top: 8px; color: #d0ded1; font-size: 10px; line-height: 1.55; white-space: pre-line; }
-#profiler-details { margin-top: 6px; pointer-events: auto; }
-#profiler-details summary { color: #9eb5a3; cursor: pointer; font-size: 10px; user-select: none; }
-.help { margin-top: 8px; padding-top: 8px; border-top: 1px solid #a5d6b626; color: #92a49a; font-size: 10px; line-height: 1.5; }
-.benchmark-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; pointer-events: auto; }
-.benchmark-controls button, .world-controls button { padding: 6px 9px; border: 1px solid #a5d6b650; border-radius: 6px; color: #d9edc9; background: #20332c; font: 10px Consolas, 'Courier New', monospace; }
-.benchmark-controls button:disabled { opacity: .45; }
-.world-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; pointer-events: auto; }
-#world-status { min-height: 0; margin-top: 4px; color: #b9d5ae; font-size: 10px; }
-#world-status:empty { display: none; }
-#crosshair { position: absolute; top: 50%; left: 50%; color: #edf6e6; font: 22px Consolas, 'Courier New', monospace; text-shadow: 0 1px 5px #000; transform: translate(-50%, -50%); pointer-events: none; }
+#hud { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow: auto; padding: 8px 10px; color: #fff; background: rgb(0 0 0 / 55%); font-size: 12px; pointer-events: none; }
+#profiler-toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; pointer-events: auto; user-select: none; }
+#profiler-toggle input { margin: 0; accent-color: #fff; }
+#stats { margin: 8px 0 0; color: #fff; font-size: 11px; line-height: 1.45; white-space: pre-wrap; }
+#stats[hidden] { display: none; }
+#crosshair { position: absolute; top: 50%; left: 50%; color: #fff; font: 22px Consolas, 'Courier New', monospace; text-shadow: 0 1px 5px #000; transform: translate(-50%, -50%); pointer-events: none; }
 #error { position: absolute; inset: 20% 8%; height: fit-content; margin: auto; padding: 20px; border: 1px solid #d87e71; border-radius: 10px; color: #ffe5dc; background: #381d20ed; white-space: pre-wrap; }
-@media (pointer: coarse), (max-width: 760px) {
-  #hud { top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); max-width: min(390px, calc(100vw - 20px)); max-height: min(42dvh, 220px); padding: 8px 10px; }
-  #stats-primary { display: block; margin-top: 6px; font-size: 9px; line-height: 1.35; }
-  #profiler-details { margin-top: 3px; }
-  #profiler-details[open] { max-height: min(38dvh, 200px); overflow: auto; }
-  #stats { font-size: 9px; line-height: 1.4; }
-  .help { display: none; }
-  .benchmark-controls { margin-top: 6px; }
-}

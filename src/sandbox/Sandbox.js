@@ -25,17 +25,6 @@ export class Sandbox {
     this.wireframe = false
     this.speed = 11
     this.disposers = []
-    this.compactHud = window.matchMedia('(pointer: coarse), (max-width: 760px)').matches
-    const profilerDetails = document.querySelector('#profiler-details')
-    if (profilerDetails) profilerDetails.open = !this.compactHud
-    const hudMedia = window.matchMedia('(pointer: coarse), (max-width: 760px)')
-    const updateHudMode = (event) => {
-      this.compactHud = event.matches
-      if (profilerDetails) profilerDetails.open = !this.compactHud
-    }
-    hudMedia.addEventListener?.('change', updateHudMode)
-    this.disposers.push(() => hudMedia.removeEventListener?.('change', updateHudMode))
-
     const camera = engine.renderer.camera
     camera.position.set(8, 23, 34)
     camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
@@ -53,55 +42,19 @@ export class Sandbox {
   }
 
   bind() {
-    const settingsToggle = document.querySelector('#settings-toggle')
-    const settingsPanel = document.querySelector('#settings-panel')
-    if (settingsToggle && settingsPanel) this.listen(settingsToggle, 'click', () => {
-      settingsPanel.hidden = !settingsPanel.hidden
-      settingsToggle.setAttribute('aria-expanded', String(!settingsPanel.hidden))
-    })
     const profilerEnable = document.querySelector('#profiler-enable')
-    const profilerDetails = document.querySelector('#profiler-details')
-    const statsPrimary = document.querySelector('#stats-primary')
-    const setProfilerVisible = (visible) => {
-      if (profilerDetails) profilerDetails.hidden = !visible
-      if (statsPrimary) statsPrimary.hidden = !visible
-    }
-    if (profilerEnable) {
-      this.listen(profilerEnable, 'change', () => setProfilerVisible(profilerEnable.checked))
-      setProfilerVisible(profilerEnable.checked)
-    }
-    const lodDebugToggle = document.querySelector('#lod-debug-toggle')
+    const statsElement = document.querySelector('#stats')
+    if (profilerEnable && statsElement) this.listen(profilerEnable, 'change', () => {
+      statsElement.hidden = !profilerEnable.checked
+    })
     const toggleLodDebug = () => {
       this.lodColorDebug = !this.lodColorDebug
       this.engine.renderer.setLODColorDebug(this.lodColorDebug)
-      if (lodDebugToggle) {
-        lodDebugToggle.textContent = `LOD colors: ${this.lodColorDebug ? 'on' : 'off'}`
-        lodDebugToggle.setAttribute('aria-pressed', String(this.lodColorDebug))
-      }
     }
-    if (lodDebugToggle) this.listen(lodDebugToggle, 'click', toggleLodDebug)
-    const wireframeToggle = document.querySelector('#wireframe-toggle')
     const toggleWireframe = () => {
       this.wireframe = !this.wireframe
       this.engine.renderer.setWireframe(this.wireframe)
-      if (wireframeToggle) {
-        wireframeToggle.textContent = `Wireframe: ${this.wireframe ? 'on' : 'off'}`
-        wireframeToggle.setAttribute('aria-pressed', String(this.wireframe))
-      }
     }
-    if (wireframeToggle) this.listen(wireframeToggle, 'click', toggleWireframe)
-    const atmosphereToggle = document.querySelector('#atmosphere-toggle')
-    if (atmosphereToggle) this.listen(atmosphereToggle, 'click', () => {
-      const enabled = this.engine.renderer.setEnvironmentEnabled(!this.engine.renderer.environment.enabled)
-      atmosphereToggle.textContent = `Atmosphere: ${enabled ? 'on' : 'off'}`
-      atmosphereToggle.setAttribute('aria-pressed', String(enabled))
-    })
-    const cloudsToggle = document.querySelector('#clouds-toggle')
-    if (cloudsToggle) this.listen(cloudsToggle, 'click', () => {
-      const enabled = this.engine.renderer.setCloudsEnabled(!this.engine.renderer.environment.clouds)
-      cloudsToggle.textContent = `Clouds: ${enabled ? 'on' : 'off'}`
-      cloudsToggle.setAttribute('aria-pressed', String(enabled))
-    })
     this.listen(window, 'keydown', (event) => {
       if (event.code === 'KeyL' && !event.repeat) { toggleLodDebug(); return }
       if (event.code === 'KeyV' && !event.repeat) { toggleWireframe(); return }
@@ -138,63 +91,6 @@ export class Sandbox {
     })
     this.listen(this.canvas, 'contextmenu', (event) => { event.preventDefault(); this.edit('place') })
     this.listen(this.canvas, 'auxclick', (event) => { if (event.button === 2) event.preventDefault() })
-
-    const benchmarkToggle = document.querySelector('#benchmark-toggle')
-    const benchmarkExport = document.querySelector('#benchmark-export')
-    if (benchmarkToggle) this.listen(benchmarkToggle, 'click', () => {
-      if (this.engine.benchmarks.recording) {
-        this.engine.benchmarks.stop()
-        benchmarkToggle.textContent = 'Record benchmark'
-        if (benchmarkExport) benchmarkExport.disabled = false
-      } else {
-        this.engine.benchmarks.start('sandbox-camera-path')
-        benchmarkToggle.textContent = 'Stop recording'
-        if (benchmarkExport) benchmarkExport.disabled = true
-      }
-    })
-    if (benchmarkExport) this.listen(benchmarkExport, 'click', () => this.downloadBenchmark())
-    const worldExport = document.querySelector('#world-export')
-    const worldImport = document.querySelector('#world-import')
-    const worldFile = document.querySelector('#world-file')
-    const worldStatus = document.querySelector('#world-status')
-    if (worldExport) this.listen(worldExport, 'click', () => this.downloadFile(this.engine.world.exportJSON(), `voxel-world-${this.engine.world.seed}.json`, 'application/json'))
-    if (worldImport && worldFile) {
-      this.listen(worldImport, 'click', () => worldFile.click())
-      this.listen(worldFile, 'change', async () => {
-        const file = worldFile.files?.[0]
-        worldFile.value = ''
-        if (!file) return
-        if (!window.confirm('Importing this backup replaces the current local world. Continue?')) return
-        if (file.size > 20 * 1024 * 1024) {
-          if (worldStatus) worldStatus.textContent = 'Backup is larger than the 20 MiB import limit.'
-          return
-        }
-        try {
-          const result = await this.engine.world.importJSON(await file.text())
-          if (worldStatus) worldStatus.textContent = result.saved
-            ? `Imported ${result.editCount} edits and saved world ${result.seed}.`
-            : this.engine.storage.lastError
-              ? `Imported into this session, but saving failed: ${this.engine.storage.lastError.message}`
-              : `Imported ${result.editCount} edits; browser storage is unavailable.`
-        } catch (error) {
-          if (worldStatus) worldStatus.textContent = error instanceof Error ? error.message : String(error)
-        }
-      })
-    }
-  }
-
-  downloadBenchmark() {
-    this.downloadFile(this.engine.benchmarks.exportJSON(), 'voxel-engine-benchmark.json', 'application/json')
-  }
-
-  downloadFile(contents, filename, type) {
-    const blob = new Blob([contents], { type })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = filename
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   rotate(dx, dy) {
@@ -258,12 +154,6 @@ export class Sandbox {
     ]
     const statsElement = document.querySelector('#stats')
     if (statsElement) statsElement.textContent = details.join('\n')
-    const primary = document.querySelector('#stats-primary')
-    if (primary) primary.textContent = [
-      `FPS ${stats.fps.toFixed(0)} CPU ${stats.cpuMs.toFixed(1)} GPU ${stats.gpuMs === null ? '--' : stats.gpuMs.toFixed(1)} ms`,
-      `Visible ${stats.visibleSections ?? 0}/${stats.loadedSections ?? 0} Draws ${stats.drawCalls ?? 0} Jobs ${stats.queuedJobs ?? 0}`,
-      `LOD ${stats.lodDistribution?.map((count) => count.toLocaleString()).join(' / ') ?? '0 / 0 / 0 / 0'}   Upload ${stats.uploadQueue ?? 0}`,
-    ].join('\n')
   }
 
   dispose() {
