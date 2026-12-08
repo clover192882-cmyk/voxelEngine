@@ -6,7 +6,7 @@ This file records the problems and limitations explicitly identified in the proj
 
 - **Browser integration coverage is missing.** The automated suite is a Node.js unit suite; there is no browser-level coverage for WebGL rendering, workers, IndexedDB persistence, touch controls, context loss/restoration, or importing/exporting a world. These cross-module paths remain unverified automatically.
 - **Reference-device performance and thermal behavior are unmeasured.** In particular, performance has not been validated on the Vivo Y39 5G. The remote-debugging session is a development aid, not a substitute for a sustained run on the target device.
-- **Deployment automation is not in place.** The repository documents local Vite development/build/preview commands, but no deployment pipeline or release automation is documented.
+- **Deployment requires repository setup.** The GitHub Pages workflow builds and deploys from `master`, but a repository maintainer must select GitHub Actions as the Pages source in repository settings before the first deployment.
 
 ## Known rendering and performance limitations
 
