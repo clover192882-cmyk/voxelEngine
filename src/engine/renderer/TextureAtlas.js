@@ -1,4 +1,4 @@
-import { DataArrayTexture, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, RepeatWrapping, SRGBColorSpace, UnsignedByteType } from 'three'
+import { DataArrayTexture, LinearMipmapLinearFilter, NearestFilter, RGBAFormat, RepeatWrapping, SRGBColorSpace, UnsignedByteType } from 'three'
 import woodEndUrl from './textures/blocks/wood_end.png?url'
 import grassTopUrl from './textures/blocks/grass_top.png?url'
 import dirtUrl from './textures/blocks/dirt.png?url'
@@ -59,7 +59,7 @@ export async function createBlockTextureArray(maxAnisotropy = 1) {
   layerTexture.format = RGBAFormat
   layerTexture.type = UnsignedByteType
   layerTexture.colorSpace = SRGBColorSpace
-  layerTexture.magFilter = LinearFilter
+  layerTexture.magFilter = NearestFilter
   layerTexture.minFilter = LinearMipmapLinearFilter
   layerTexture.wrapS = RepeatWrapping
   layerTexture.wrapT = RepeatWrapping
