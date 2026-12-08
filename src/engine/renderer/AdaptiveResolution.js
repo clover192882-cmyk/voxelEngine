@@ -1,4 +1,4 @@
-/** Adjusts pixel ratio from asynchronous GPU timings with hysteresis and slow recovery. */
+/** Adjusts pixel ratio from GPU timings, with frame timing as a fallback. */
 export class AdaptiveResolution {
   constructor(renderer, { enabled, minPixelRatio, maxPixelRatio, targetFPS, targetGpuMs }) {
     this.renderer = renderer
@@ -9,6 +9,8 @@ export class AdaptiveResolution {
     this.targetGpuMs = targetGpuMs
     this.current = renderer.pixelRatio
     this.averageGpuMs = null
+    this.averageFrameMs = null
+    this.timingSource = null
     this.highSamples = 0
     this.lowSamples = 0
     this.cooldown = 0
@@ -18,8 +20,13 @@ export class AdaptiveResolution {
     this.qualityLowSamples = 0
   }
 
-  sample(gpuMs, cpuMs) {
-    if (!this.enabled || !Number.isFinite(gpuMs) || gpuMs <= 0) return
+  sample(gpuMs, cpuMs, frameIntervalMs = null) {
+    if (!this.enabled) return
+    if (!Number.isFinite(gpuMs) || gpuMs <= 0) {
+      this.sampleFrameTime(cpuMs, frameIntervalMs)
+      return
+    }
+    this.timingSource = 'gpu'
     this.averageGpuMs = this.averageGpuMs === null ? gpuMs : this.averageGpuMs * 0.82 + gpuMs * 0.18
     this.cooldown = Math.max(0, this.cooldown - 1)
 
@@ -72,6 +79,43 @@ export class AdaptiveResolution {
     }
   }
 
+  sampleFrameTime(cpuMs, frameIntervalMs) {
+    if (!Number.isFinite(frameIntervalMs) || frameIntervalMs <= 0) return
+    this.timingSource = 'frame'
+    this.averageFrameMs = this.averageFrameMs === null
+      ? frameIntervalMs
+      : this.averageFrameMs * 0.82 + frameIntervalMs * 0.18
+    this.cooldown = Math.max(0, this.cooldown - 1)
+
+    // Lowering resolution cannot fix work that is already consuming the frame budget on the CPU.
+    const targetFrameMs = 1000 / this.targetFPS
+    if (cpuMs >= targetFrameMs * 0.9) {
+      this.highSamples = 0
+      this.lowSamples = 0
+      return
+    }
+
+    if (this.averageFrameMs > targetFrameMs * 1.15) {
+      this.highSamples++
+      this.lowSamples = 0
+    } else if (this.averageFrameMs < targetFrameMs * 0.85) {
+      this.lowSamples++
+      this.highSamples = 0
+    } else {
+      this.highSamples = 0
+      this.lowSamples = 0
+    }
+
+    if (this.cooldown > 0) return
+    if (this.highSamples >= 5 && this.current > this.min + 0.005) {
+      this.setRatio(Math.max(this.min, this.current * 0.9), 30)
+      this.highSamples = 0
+    } else if (this.lowSamples >= 120 && this.current < this.max - 0.005) {
+      this.setRatio(Math.min(this.max, this.current + Math.max(0.025, this.max * 0.025)), 30)
+      this.lowSamples = 0
+    }
+  }
+
   setRatio(ratio, cooldown = 30) {
     if (Math.abs(ratio - this.current) < 0.005) return
     this.current = ratio
@@ -88,6 +132,8 @@ export class AdaptiveResolution {
       maxPixelRatio: this.max,
       targetGpuMs: this.targetGpuMs,
       averageGpuMs: this.averageGpuMs,
+      averageFrameMs: this.averageFrameMs,
+      timingSource: this.timingSource,
       adjustments: this.adjustments,
     }
   }

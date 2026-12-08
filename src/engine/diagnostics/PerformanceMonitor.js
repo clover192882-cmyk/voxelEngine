@@ -14,14 +14,17 @@ export class PerformanceMonitor {
   }
 
   sample(now, cpuMs) {
+    let frameIntervalMs = null
     this.frames[this.index] = cpuMs
     this.index = (this.index + 1) % this.limit
     this.count = Math.min(this.count + 1, this.limit)
     if (this.lastTime && now > this.lastTime) {
-      const instantFps = 1000 / (now - this.lastTime)
+      frameIntervalMs = now - this.lastTime
+      const instantFps = 1000 / frameIntervalMs
       this.fps = this.fps ? this.fps * 0.85 + instantFps * 0.15 : instantFps
     }
     this.lastTime = now
+    return frameIntervalMs
   }
 
   sampleGpu(gpuMs) {

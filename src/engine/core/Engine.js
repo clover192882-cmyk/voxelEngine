@@ -161,9 +161,9 @@ export class VoxelEngine {
       gpuMs = this.renderer.render()
       this.world.afterRender()
       end = performance.now()
-      this.performance.sample(now, end - frameStart)
+      const frameIntervalMs = this.performance.sample(now, end - frameStart)
       this.performance.sampleGpu(gpuMs)
-      this.renderer.adaptiveResolution.sample(gpuMs, end - frameStart)
+      this.renderer.adaptiveResolution.sample(gpuMs, end - frameStart, frameIntervalMs)
       this.benchmarks.record(now, end - frameStart, gpuMs)
       this.frame++
     } catch (error) {

@@ -96,7 +96,7 @@ export class Renderer {
     this.sceneColorCaptureEnabled = false
     this.gpuTimer = new GPUTimer(this.renderer.getContext())
     this.adaptiveResolution = new AdaptiveResolution(this, {
-      enabled: config.renderer.adaptiveResolution && this.gpuTimer.extension !== null,
+      enabled: config.renderer.adaptiveResolution,
       minPixelRatio: config.renderer.minPixelRatio,
       maxPixelRatio: Math.max(config.renderer.minPixelRatio, Math.min(window.devicePixelRatio || 1, config.renderer.maxPixelRatio)),
       targetFPS: config.renderer.targetFPS,
