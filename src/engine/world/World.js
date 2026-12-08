@@ -106,10 +106,31 @@ export class World {
     sectionEdits.set(key, blockId)
   }
 
-  getWorkerEdits(sx, sy, sz) {
-    const edits = this.editsBySection.get(sectionKey(sx, sy, sz))
-    if (!edits) return []
-    return [...edits].map(([key, id]) => [...key.split(',').map(Number), id])
+  getWorkerEdits(sx, sy, sz, lodStep = 1) {
+    // Meshing reads a padded shell around each section. Include edits from
+    // neighboring sections in that shell or boundary faces can stay hidden.
+    const minX = sx * this.size - lodStep
+    const maxX = (sx + 1) * this.size + lodStep - 1
+    const minY = Math.max(0, sy * this.size - 1)
+    const maxY = Math.min(this.height - 1, (sy + 1) * this.size + 1)
+    const minZ = sz * this.size - lodStep
+    const maxZ = (sz + 1) * this.size + lodStep - 1
+    const edits = []
+    for (let editSx = Math.floor(minX / this.size); editSx <= Math.floor(maxX / this.size); editSx++) {
+      for (let editSy = Math.floor(minY / this.size); editSy <= Math.floor(maxY / this.size); editSy++) {
+        for (let editSz = Math.floor(minZ / this.size); editSz <= Math.floor(maxZ / this.size); editSz++) {
+          const sectionEdits = this.editsBySection.get(sectionKey(editSx, editSy, editSz))
+          if (!sectionEdits) continue
+          for (const [key, id] of sectionEdits) {
+            const [x, y, z] = key.split(',').map(Number)
+            if (x >= minX && x <= maxX && y >= minY && y <= maxY && z >= minZ && z <= maxZ) {
+              edits.push([x, y, z, id])
+            }
+          }
+        }
+      }
+    }
+    return edits
   }
 
   lodForRing(ring, previousStep = null) {
@@ -353,7 +374,7 @@ export class World {
           seed: this.seed,
           height: this.height,
           generatorOptions: this.generator.options ?? {},
-          edits: this.getWorkerEdits(job.sx, job.sy, job.sz),
+          edits: this.getWorkerEdits(job.sx, job.sy, job.sz, job.lodStep),
         },
       })
       this.requested.set(job.key, id)
