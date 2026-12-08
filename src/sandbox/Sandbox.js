@@ -22,6 +22,9 @@ export class Sandbox {
     this.touchMovement = { forward: 0, right: 0 }
     this.touchLookPointer = null
     this.touchLookPosition = null
+    this.touchLookMoved = false
+    this.touchHoldTimeout = null
+    this.touchCanvasBreakHeld = false
     this.breakPointer = null
     this.breakHeld = false
     this.breakRepeatTimer = 0
@@ -86,6 +89,9 @@ export class Sandbox {
       this.touchMovement.right = 0
       this.breakHeld = false
       this.breakPointer = null
+      this.touchCanvasBreakHeld = false
+      clearTimeout(this.touchHoldTimeout)
+      this.touchHoldTimeout = null
     })
     this.bindTouchControls()
     this.listen(document, 'pointerlockchange', () => {
@@ -101,6 +107,14 @@ export class Sandbox {
       if (event.pointerType === 'touch') {
         this.touchLookPointer = event.pointerId
         this.touchLookPosition = { x: event.clientX, y: event.clientY }
+        this.touchLookMoved = false
+        clearTimeout(this.touchHoldTimeout)
+        this.touchHoldTimeout = setTimeout(() => {
+          if (this.touchLookPointer !== event.pointerId || this.touchLookMoved) return
+          this.touchCanvasBreakHeld = true
+          this.breakRepeatTimer = 0
+          this.edit('remove')
+        }, 300)
         this.canvas.setPointerCapture?.(event.pointerId)
         event.preventDefault()
       } else if (event.button === 0) {
@@ -110,18 +124,32 @@ export class Sandbox {
     })
     this.listen(this.canvas, 'pointermove', (event) => {
       if (event.pointerType !== 'touch' || event.pointerId !== this.touchLookPointer || !this.touchLookPosition) return
-      this.rotate(event.clientX - this.touchLookPosition.x, event.clientY - this.touchLookPosition.y)
+      const dx = event.clientX - this.touchLookPosition.x
+      const dy = event.clientY - this.touchLookPosition.y
+      if (Math.hypot(dx, dy) > 8 && !this.touchCanvasBreakHeld) {
+        this.touchLookMoved = true
+        clearTimeout(this.touchHoldTimeout)
+        this.touchHoldTimeout = null
+      }
+      this.rotate(dx, dy)
       this.touchLookPosition = { x: event.clientX, y: event.clientY }
     })
     const endTouchLook = (event) => {
       if (event.pointerId !== this.touchLookPointer) return
       this.touchLookPointer = null
       this.touchLookPosition = null
+      this.touchLookMoved = false
+      this.touchCanvasBreakHeld = false
+      clearTimeout(this.touchHoldTimeout)
+      this.touchHoldTimeout = null
     }
     this.listen(this.canvas, 'pointerup', endTouchLook)
     this.listen(this.canvas, 'pointercancel', endTouchLook)
     this.listen(this.canvas, 'lostpointercapture', endTouchLook)
-    this.listen(this.canvas, 'contextmenu', (event) => { event.preventDefault(); this.edit('place') })
+    this.listen(this.canvas, 'contextmenu', (event) => {
+      event.preventDefault()
+      if (!this.touchControlsEnabled) this.edit('place')
+    })
     this.listen(this.canvas, 'auxclick', (event) => { if (event.button === 2) event.preventDefault() })
   }
 
@@ -131,8 +159,14 @@ export class Sandbox {
     const knob = document.querySelector('#move-knob')
     const breakButton = document.querySelector('#touch-break')
     if (!controls || !pad || !knob || !breakButton) return
-    const supportsTouch = navigator.maxTouchPoints > 0 || window.matchMedia?.('(pointer: coarse)').matches
-    if (!supportsTouch) return
+    const supportsTouch = navigator.maxTouchPoints > 0
+      || 'ontouchstart' in window
+      || window.matchMedia?.('(pointer: coarse)').matches
+      || window.matchMedia?.('(max-width: 900px)').matches
+      || navigator.userAgentData?.mobile
+      || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+    this.touchControlsEnabled = Boolean(supportsTouch)
+    if (!this.touchControlsEnabled) return
     controls.hidden = false
 
     const updatePad = (event) => {
@@ -212,7 +246,7 @@ export class Sandbox {
     this.player.update(Math.min(dt, 0.05), { forward, right, jump }, this.yaw)
     camera.position.set(this.player.position.x, this.player.position.y + this.eyeHeight, this.player.position.z)
     camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ')
-    if (this.breakHeld) {
+    if (this.breakHeld || this.touchCanvasBreakHeld) {
       this.breakRepeatTimer += Math.min(dt, 0.05)
       if (this.breakRepeatTimer >= 0.18) {
         this.breakRepeatTimer = 0
@@ -271,5 +305,7 @@ export class Sandbox {
     this.touchMovement.right = 0
     this.breakHeld = false
     this.breakPointer = null
+    this.touchCanvasBreakHeld = false
+    clearTimeout(this.touchHoldTimeout)
   }
 }
