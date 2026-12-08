@@ -690,8 +690,8 @@ export class NmcAtmospherePipeline {
     const quality = typeof level === 'string' ? WATER_QUALITY[level.toLowerCase()] : Number(level)
     if (![0, 1, 2].includes(quality)) throw new RangeError('Water quality must be low, medium, high, or 0-2')
     this.requestedWaterQuality = quality
-    this.uniforms.uWaterQuality.value = quality
-    return quality
+    this.applyAdaptiveQuality()
+    return this.uniforms.uWaterQuality.value
   }
 
   setAdaptiveQualityTier(level) {
@@ -708,7 +708,7 @@ export class NmcAtmospherePipeline {
     // interiors, most noticeably when the sun is close to overhead.
     this.uniforms.uLightSteps.value = this.quality.lightSteps
     this.uniforms.uAerialSteps.value = Math.max(2, Math.floor(this.quality.aerialSteps * scale))
-    this.uniforms.uWaterQuality.value = this.requestedWaterQuality
+    this.uniforms.uWaterQuality.value = Math.min(this.requestedWaterQuality, this.adaptiveQualityTier)
   }
 
   setAtmosphereDebugMode(mode) {
