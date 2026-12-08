@@ -1,4 +1,6 @@
 attribute float aLayer;
+attribute float lodLevel;
+varying float vLodLevel;
 #include <common>
 #include <batching_pars_vertex>
 #include <shadowmap_pars_vertex>
@@ -13,6 +15,7 @@ void main() {
   #include <batching_vertex>
   vUv = uv;
   vLayer = aLayer;
+  vLodLevel = lodLevel;
   vec3 transformed = position;
   vec3 objectNormal = normal;
   #ifdef USE_BATCHING

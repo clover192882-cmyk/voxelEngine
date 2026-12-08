@@ -1,4 +1,5 @@
 uniform sampler2DArray atlas;
+#include "./sampleBlock.glsl"
 uniform vec3 sunDirection;
 uniform vec3 fogColor;
 uniform float fogNear;
@@ -22,7 +23,7 @@ varying vec3 vViewPosition;
 
 void main() {
   float tile = floor(vTile + 0.5);
-  vec4 texel = texture(atlas, vec3(vUv, tile));
+  vec4 texel = sampleBlock(atlas, vUv, tile, vLodLevel);
   vec3 surfaceNormal = normalize(vNormal);
   float waveA = 0.0;
   float waveB = 0.0;

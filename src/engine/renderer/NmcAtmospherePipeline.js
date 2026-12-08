@@ -536,8 +536,6 @@ export class NmcAtmospherePipeline {
           this.sunDirection,
           this.shadowConfig.worldExtent * this.shadowConfig.lightOffsetMultiplier,
         )
-        this.sunShadowLight.target.updateMatrixWorld()
-        this.sunShadowLight.updateMatrixWorld()
         shadow.needsUpdate = true
         this.shadowInitialized = true
       }

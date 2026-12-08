@@ -27,6 +27,9 @@ export class Vector3 {
     return this.set(x, y, z)
   }
   lengthSq() { return this.dot(this) }
+  distanceToSquared(other) {
+    return (this.x - other.x) ** 2 + (this.y - other.y) ** 2 + (this.z - other.z) ** 2
+  }
   length() { return Math.sqrt(this.lengthSq()) }
   normalize() { const length = this.length(); return length > 0 ? this.multiplyScalar(1 / length) : this }
   toArray() { return [this.x, this.y, this.z] }

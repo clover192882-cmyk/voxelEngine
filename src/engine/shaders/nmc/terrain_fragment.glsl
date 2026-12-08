@@ -7,13 +7,15 @@
 #include "./lib/atmosphere_lighting.glsl"
 
 varying vec2 vUv;
+#include "../sampleBlock.glsl"
+varying float vLodLevel;
 varying float vLayer;
 varying vec3 vWorldPosition;
 varying vec3 vWorldNormal;
 in vec4 vShadowCoord;
 
 void main() {
-  vec4 diffuse = texture(uBlockTextures, vec3(vUv, vLayer));
+  vec4 diffuse = sampleBlock(uBlockTextures, vUv, vLayer, vLodLevel);
   
   if (uAlphaCutoff > 0.0 && diffuse.a < uAlphaCutoff) {
     discard;

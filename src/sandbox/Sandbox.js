@@ -289,7 +289,7 @@ export class Sandbox {
       `Workers ${stats.workerCount ?? 0} (${stats.activeWorkers ?? 0} active)    Queue ${stats.queuedJobs ?? 0}`,
       `Worker meshing avg ${stats.meshMs?.toFixed(2) ?? '0.00'} ms (${stats.meshedSectionSamples ?? 0} recent results)`,
       `Upload queue ${stats.uploadQueue ?? 0}    Last/max ${stats.uploadMs?.toFixed(2) ?? '0.00'} / ${stats.maxUploadMs?.toFixed(2) ?? '0.00'} ms`,
-      `Mesh data ${((stats.meshBytes ?? 0) / 1048576).toFixed(1)} MiB    GPU geometries/textures ${stats.gpuGeometries ?? 0} / ${stats.gpuTextures ?? 0}`,
+      `Mesh data ${((stats.meshBytes ?? 0) / 1048576).toFixed(1)} MiB    GPU geometries/textures ${stats.gpuGeometries ?? '—'} / ${stats.gpuTextures ?? '—'}`,
       `Edits ${stats.edits ?? 0}    Seed ${this.engine.world.seed}`,
       `WebGL 2    ${stats.capabilities?.renderer ?? 'GPU info unavailable'}`,
     ]

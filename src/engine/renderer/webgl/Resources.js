@@ -93,6 +93,7 @@ export class BatchedMesh extends Object3D {
     super();this.isBatchedMesh=true;this.maxInstanceCount=maxInstanceCount;this.vertexCapacity=vertexCapacity;this.indexCapacity=indexCapacity;this.material=material
     this.geometries=new Map();this.instances=new Map();this.nextGeometryId=1;this.nextInstanceId=1;this.dataVersion=0;this.cachedDrawData=null;this.cachedDrawVersion=-1;this.castShadow=false;this.receiveShadow=false
   }
+  get instanceCount() { return this.instances.size }
   get unusedVertexCount(){let used=0;for(const geometry of this.geometries.values())used+=geometry.getAttribute('position')?.count??0;return Math.max(0,this.vertexCapacity-used)}
   get unusedIndexCount(){let used=0;for(const geometry of this.geometries.values())used+=geometry.index?.count??0;return Math.max(0,this.indexCapacity-used)}
   addGeometry(geometry){const id=this.nextGeometryId++;this.geometries.set(id,geometry);this.dataVersion++;return id}

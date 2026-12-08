@@ -59,7 +59,7 @@ export class WebGLRenderer {
   setClearAlpha(alpha) { const previous = this.clearAlpha; this.clearAlpha = alpha; return previous }
   getClearAlpha() { return this.clearAlpha }
   setRenderTarget(target) { this.target = target; const gl = this.gl; if (!target) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.domElement.width, this.domElement.height); return } const handle = this._target(target); gl.bindFramebuffer(gl.FRAMEBUFFER, handle.framebuffer); gl.viewport(0, 0, target.width, target.height) }
-  clear(color = true, depth = true, stencil = true) { const gl = this.gl; let mask = 0; if (color) { gl.clearColor(0, 0, 0, this.clearAlpha); mask |= gl.COLOR_BUFFER_BIT } if (depth) mask |= gl.DEPTH_BUFFER_BIT; if (stencil) mask |= gl.STENCIL_BUFFER_BIT; gl.clear(mask) }
+  clear(color = true, depth = true, stencil = true) { const gl = this.gl; let mask = 0; if (color) { gl.clearColor(0, 0, 0, this.clearAlpha); mask |= gl.COLOR_BUFFER_BIT } if (depth) { gl.depthMask(true); mask |= gl.DEPTH_BUFFER_BIT } if (stencil) mask |= gl.STENCIL_BUFFER_BIT; gl.clear(mask) }
   _target(target) {
     let value = this.renderTargetHandles.get(target)
     if (value && !target.disposed && value.width === target.width && value.height === target.height) return value
@@ -118,7 +118,14 @@ export class WebGLRenderer {
     if (!entry) { entry = { vao:this.gl.createVertexArray(),buffers:new Map(),version:-1 }; this.geometryBuffers.set(geometry,entry) }
     if (version !== null && entry.version === version) return entry
     const gl=this.gl;gl.bindVertexArray(entry.vao)
-    const attributes = arrays ? { ...arrays, aLayer: arrays.tiles } : Object.fromEntries(Object.entries(geometry.attributes).map(([name,attribute])=>[name,attribute.array]))
+    // Both terrain shaders read the tile stream from attribute location 3.
+    const attributes = arrays ? {
+      position: arrays.positions,
+      normal: arrays.normals,
+      uv: arrays.uvs,
+      tile: arrays.tiles,
+      lodLevel: arrays.lodLevels,
+    } : Object.fromEntries(Object.entries(geometry.attributes).map(([name,attribute])=>[name,attribute.array]))
     const locations={position:0,normal:1,uv:2,tile:3,aLayer:3,lodLevel:4}
     for(const [name,array] of Object.entries(attributes)){if(!array||locations[name]===undefined)continue;let buffer=entry.buffers.get(name);if(!buffer){buffer=gl.createBuffer();entry.buffers.set(name,buffer)}gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,array,gl.DYNAMIC_DRAW);const size=name==='uv'?2:(name==='position'||name==='normal'?3:1);gl.enableVertexAttribArray(locations[name]);gl.vertexAttribPointer(locations[name],size,gl.FLOAT,false,0,0)}
     const indexArray=arrays?.indices??geometry.index?.array
@@ -167,7 +174,7 @@ export class WebGLRenderer {
     camera.position.copy(light.position);camera.lookAt(light.target.position);camera.updateMatrixWorld();camera.updateProjectionMatrix()
     const bias=new Matrix4();bias.elements.set([0.5,0,0,0, 0,0.5,0,0, 0,0,0.5,0, 0.5,0.5,0.5,1])
     shadow.matrix.multiplyMatrices(bias,camera.projectionMatrix).multiply(camera.matrixWorldInverse)
-    this.setRenderTarget(shadow.map);gl.clearColor(1,1,1,1);gl.clearDepth(1);gl.colorMask(false,false,false,false);gl.clear(gl.DEPTH_BUFFER_BIT)
+    this.setRenderTarget(shadow.map);gl.clearColor(1,1,1,1);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clearDepth(1);gl.colorMask(false,false,false,false);gl.clear(gl.DEPTH_BUFFER_BIT)
     if(!this.shadowProgram){const compile=(type,source)=>{const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(`Shadow shader compile failed: ${gl.getShaderInfoLog(shader)}`);return shader};this.shadowProgram=gl.createProgram();gl.attachShader(this.shadowProgram,compile(VERTEX,SHADOW_VERTEX));gl.attachShader(this.shadowProgram,compile(FRAGMENT,SHADOW_FRAGMENT));gl.linkProgram(this.shadowProgram);if(!gl.getProgramParameter(this.shadowProgram,gl.LINK_STATUS))throw new Error(`Shadow shader link failed: ${gl.getProgramInfoLog(this.shadowProgram)}`);this.shadowMatrixLocation=gl.getUniformLocation(this.shadowProgram,'uLightMVP')}
     gl.useProgram(this.shadowProgram)
     const objects=[];scene.traverse((object)=>{if(object.visible&&object.castShadow&&object.isBatchedMesh)objects.push(object)})
@@ -175,6 +182,6 @@ export class WebGLRenderer {
     gl.bindVertexArray(null);gl.colorMask(true,true,true,true);this.setRenderTarget(null);shadow.needsUpdate=false
     scene.traverse((object)=>{if(!object.isBatchedMesh||!object.material?.uniforms) return;const mapUniform=object.material.uniforms.uShadowMap,matrixUniform=object.material.uniforms.uShadowMatrix,enabledUniform=object.material.uniforms.uShadowEnabled;if(mapUniform)mapUniform.value=shadow.map.depthTexture;if(matrixUniform)matrixUniform.value.copy(shadow.matrix);if(enabledUniform)enabledUniform.value=1})
   }
-  render(scene,camera){const gl=this.gl;camera.updateMatrixWorld?.();this.info.render.calls=0;this.info.render.triangles=0;if(!this.target){const shadowLight=scene.children.find((object)=>object.isDirectionalLight&&object.castShadow);if(this.shadowMap.enabled&&shadowLight&&(shadowLight.shadow.needsUpdate||!shadowLight.shadow.map))this._renderShadow(scene,shadowLight);const color=scene.background instanceof Color?scene.background:new Color(0);gl.clearColor(color.r,color.g,color.b,this.clearAlpha);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}const objects=[];scene.traverse((object)=>{if(object.visible&&object.material)objects.push(object)});objects.sort((a,b)=>(a.renderOrder??0)-(b.renderOrder??0));for(const object of objects)this._draw(object,camera)}
+  render(scene,camera){const gl=this.gl;camera.updateMatrixWorld?.();this.info.render.calls=0;this.info.render.triangles=0;if(!this.target){const shadowLight=scene.children.find((object)=>object.isDirectionalLight&&object.castShadow);if(this.shadowMap.enabled&&shadowLight&&(shadowLight.shadow.needsUpdate||!shadowLight.shadow.map))this._renderShadow(scene,shadowLight);const color=scene.background instanceof Color?scene.background:new Color(0);gl.clearColor(color.r,color.g,color.b,this.clearAlpha);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}const objects=[];scene.traverse((object)=>{if(object.visible&&object.material)objects.push(object)});objects.sort((a,b)=>(a.renderOrder??0)-(b.renderOrder??0));for(const object of objects)this._draw(object,camera)}
   dispose(){const gl=this.gl;for(const value of this.textureHandles.values?.()??[])gl.deleteTexture(value);this.gl=null}
 }
