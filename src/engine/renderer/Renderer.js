@@ -11,10 +11,10 @@ import {
   UnsignedIntType,
   Scene,
   ShaderMaterial,
-  Vector2,
   WebGLRenderTarget,
-  WebGLRenderer,
-} from 'three'
+} from './webgl/Resources.js'
+import { Vector2 } from './webgl/Math.js'
+import { WebGLRenderer } from './webgl/WebGLRenderer.js'
 import vertexShader from '../shaders/voxelVertex.glsl'
 import fragmentShader from '../shaders/voxelFragment.glsl'
 import { createBlockTextureArray } from './TextureAtlas.js'

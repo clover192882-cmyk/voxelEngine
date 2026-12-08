@@ -4,6 +4,8 @@ uniform sampler2D uWeatherTex;
 uniform sampler2D uSkin;
 uniform sampler2D uSceneDepthTex;
 uniform sampler2D uSceneColorTex;
+uniform sampler2D uShadowMap;
+uniform float uShadowEnabled;
 uniform sampler2D uSkyReflectionTex;
 uniform sampler2D uPreviousSkyReflectionTex;
 uniform sampler2D uSkyIrradianceTex;

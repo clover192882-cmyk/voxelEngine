@@ -9,7 +9,6 @@ import {
   HalfFloatType,
   LinearFilter,
   LinearSRGBColorSpace,
-  Matrix4,
   Mesh,
   NearestFilter,
   NoColorSpace,
@@ -23,10 +22,9 @@ import {
   UnsignedIntType,
   UniformsLib,
   UniformsUtils,
-  Vector2,
-  Vector3,
   WebGLRenderTarget,
-} from 'three'
+} from './webgl/Resources.js'
+import { Matrix4, Vector2, Vector3 } from './webgl/Math.js'
 import atmosphereConfig from '../shaders/nmc/atmosphere.json'
 import waterConfig from '../shaders/nmc/water.json'
 import atmosphereTransmittanceFragment from '../shaders/nmc/atmosphere_transmittance_fragment.glsl'
@@ -368,6 +366,9 @@ export class NmcAtmospherePipeline {
       uniforms: {
         ...UniformsUtils.clone(UniformsLib.lights),
         ...uniforms,
+        uShadowMap: { value: null },
+        uShadowMatrix: { value: new Matrix4() },
+        uShadowEnabled: { value: 0 },
         uBlockTextures: { value: this.blockTextureArray },
         uAlphaCutoff: { value: 0.5 },
       },
@@ -734,6 +735,7 @@ export class NmcAtmospherePipeline {
     this.renderer.shadowMap.enabled = this.enabled && this.shadowsEnabled
     this.sunShadowLight.castShadow = this.enabled && this.shadowsEnabled
     this.sunShadowLight.shadow.needsUpdate = true
+    this.terrainMaterial.uniforms.uShadowEnabled.value = this.shadowsEnabled ? 1 : 0
     return this.shadowsEnabled
   }
 

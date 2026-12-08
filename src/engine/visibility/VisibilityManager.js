@@ -1,4 +1,4 @@
-import { Box3, Frustum, Matrix4, Vector3 } from 'three'
+import { Box3, Frustum, Matrix4, Vector3 } from '../renderer/webgl/Math.js'
 import { sectionKey } from '../world/WorldCoordinates.js'
 
 /**

@@ -1,4 +1,5 @@
-import { BatchedMesh, BufferAttribute, BufferGeometry, Matrix4 } from 'three'
+import { BatchedMesh, BufferAttribute, BufferGeometry } from './webgl/Resources.js'
+import { Matrix4 } from './webgl/Math.js'
 
 class BatchLayer {
   constructor(scene, material, maxInstances, vertexCapacity, indexCapacity, renderOrder = 0) {

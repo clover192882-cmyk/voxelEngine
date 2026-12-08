@@ -99,12 +99,19 @@ vec3 getMoonIrradiance(vec3 worldPosition) {
     * (uSunIntensity * uMoonIntensity * visibility) * moonTransmittance;
 }
 
-float atmoDirectionalShadowVisibility() {
-#if defined(ATMO_HAS_THREE_SHADOWS) && defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-  return getShadowMask();
-#else
-  return 1.0;
-#endif
+float atmoDirectionalShadowVisibility(vec4 shadowCoord) {
+  if (uShadowEnabled < 0.5) return 1.0;
+  vec3 projected = shadowCoord.xyz / max(shadowCoord.w, 1e-5);
+  if (any(lessThan(projected, vec3(0.0))) || any(greaterThan(projected, vec3(1.0)))) return 1.0;
+  vec2 texel = 1.0 / vec2(textureSize(uShadowMap, 0));
+  float visibility = 0.0;
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      float depth = texture(uShadowMap, projected.xy + vec2(float(x), float(y)) * texel).r;
+      visibility += projected.z - 0.0012 <= depth ? 1.0 : 0.0;
+    }
+  }
+  return mix(0.62, 1.0, visibility / 9.0);
 }
 
 float atmoShBasis(int index, vec3 n) {

@@ -10,6 +10,7 @@ varying vec2 vUv;
 varying float vLayer;
 varying vec3 vWorldPosition;
 varying vec3 vWorldNormal;
+in vec4 vShadowCoord;
 
 void main() {
   vec4 diffuse = texture(uBlockTextures, vec3(vUv, vLayer));
@@ -25,7 +26,7 @@ void main() {
   vec3 albedo = max(diffuse.rgb, vec3(0.0));
   vec3 normal = normalize(vWorldNormal);
   vec3 sunDirection = normalize(uSunDirection);
-  float sunVisibility = atmoDirectionalShadowVisibility();
+  float sunVisibility = atmoDirectionalShadowVisibility(vShadowCoord);
   if (uDebugMode == 17) {
     gl_FragColor = vec4(vec3(sunVisibility), 1.0);
     return;

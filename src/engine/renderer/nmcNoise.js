@@ -1,4 +1,4 @@
-import * as THREE from 'three'
+import { Data3DTexture, DataTexture, LinearFilter, RGBAFormat, RepeatWrapping, UnsignedByteType } from './webgl/Resources.js'
 
 export function hash2D(x, z, seed = 0) {
   let n = (Math.imul(x, 374761393) + Math.imul(z, 668265263) + Math.imul(seed, 1442695041)) | 0
@@ -255,14 +255,14 @@ export function createShapeNoiseTexture(size = 64) {
     }
   }
 
-  const texture = new THREE.Data3DTexture(data, size, size, size)
-  texture.format = THREE.RGBAFormat
-  texture.type = THREE.UnsignedByteType
-  texture.wrapS = THREE.RepeatWrapping
-  texture.wrapT = THREE.RepeatWrapping
-  texture.wrapR = THREE.RepeatWrapping
-  texture.minFilter = THREE.LinearFilter
-  texture.magFilter = THREE.LinearFilter
+  const texture = new Data3DTexture(data, size, size, size)
+  texture.format = RGBAFormat
+  texture.type = UnsignedByteType
+  texture.wrapS = RepeatWrapping
+  texture.wrapT = RepeatWrapping
+  texture.wrapR = RepeatWrapping
+  texture.minFilter = LinearFilter
+  texture.magFilter = LinearFilter
   texture.unpackAlignment = 1
   texture.needsUpdate = true
   return texture
@@ -308,14 +308,14 @@ export function createDetailNoiseTexture(size = 32) {
     }
   }
 
-  const texture = new THREE.Data3DTexture(data, size, size, size)
-  texture.format = THREE.RGBAFormat
-  texture.type = THREE.UnsignedByteType
-  texture.wrapS = THREE.RepeatWrapping
-  texture.wrapT = THREE.RepeatWrapping
-  texture.wrapR = THREE.RepeatWrapping
-  texture.minFilter = THREE.LinearFilter
-  texture.magFilter = THREE.LinearFilter
+  const texture = new Data3DTexture(data, size, size, size)
+  texture.format = RGBAFormat
+  texture.type = UnsignedByteType
+  texture.wrapS = RepeatWrapping
+  texture.wrapT = RepeatWrapping
+  texture.wrapR = RepeatWrapping
+  texture.minFilter = LinearFilter
+  texture.magFilter = LinearFilter
   texture.unpackAlignment = 1
   texture.needsUpdate = true
   return texture
@@ -367,11 +367,11 @@ export function createWeatherTexture(size = 256) {
     }
   }
 
-  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat, THREE.UnsignedByteType)
-  texture.wrapS = THREE.RepeatWrapping
-  texture.wrapT = THREE.RepeatWrapping
-  texture.minFilter = THREE.LinearFilter
-  texture.magFilter = THREE.LinearFilter
+  const texture = new DataTexture(data, size, size, RGBAFormat, UnsignedByteType)
+  texture.wrapS = RepeatWrapping
+  texture.wrapT = RepeatWrapping
+  texture.minFilter = LinearFilter
+  texture.magFilter = LinearFilter
   texture.unpackAlignment = 1
   texture.needsUpdate = true
   return texture

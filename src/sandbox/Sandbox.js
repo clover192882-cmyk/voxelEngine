@@ -1,4 +1,4 @@
-import { Vector3 } from 'three'
+import { Vector3 } from '../engine/renderer/webgl/Math.js'
 import { BLOCKS } from '../engine/world/BlockRegistry.js'
 import { voxelRaycast } from '../engine/physics/Raycast.js'
 import { CharacterController } from '../engine/physics/CharacterController.js'

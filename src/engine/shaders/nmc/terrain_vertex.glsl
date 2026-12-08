@@ -6,6 +6,8 @@ varying vec2 vUv;
 varying float vLayer;
 varying vec3 vWorldPosition;
 varying vec3 vWorldNormal;
+uniform mat4 uShadowMatrix;
+out vec4 vShadowCoord;
 
 void main() {
   #include <batching_vertex>
@@ -22,6 +24,7 @@ void main() {
   vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
   vWorldPosition = worldPosition.xyz;
   vWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
+  vShadowCoord = uShadowMatrix * worldPosition;
   #include <shadowmap_vertex>
   gl_Position = projectionMatrix * mvPosition;
 }
