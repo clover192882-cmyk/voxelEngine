@@ -1,0 +1,15 @@
+{
+  "quality": "high",
+  "debugMode": 0,
+  "waveScale": 1.0,
+  "waveStrength": 1.0,
+  "waveSpeed": 0.6,
+  "rippleStrength": 1.0,
+  "roughness": 0.032,
+  "refractionStrength": 0.50,
+  "causticStrength": 1.15,
+  "causticScale": 1.0,
+  "fresnelF0": 0.0204,
+  "absorption": [0.55, 0.16, 0.075],
+  "scatterColor": [0.012, 0.065, 0.095]
+}

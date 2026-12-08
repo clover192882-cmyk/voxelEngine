@@ -1,0 +1,135 @@
+{
+  "defaults": {
+    "qualityProfile": "Low",
+    "weatherPreset": "Broken",
+    "debugMode": 0,
+    "dayFraction": 0.3,
+    "freezeTimeOfDay": false
+  },
+  "atmosphere": {
+    "planetRadius": 6360000,
+    "atmosphereHeight": 100000,
+    "rayleighScaleHeight": 8000,
+    "mieScaleHeight": 1200,
+    "ozoneCenterHeight": 25000,
+    "ozoneHalfWidth": 15000,
+    "betaRayleigh": [5.802e-6, 13.558e-6, 33.100e-6],
+    "betaMieScattering": [3.996e-6, 3.996e-6, 3.996e-6],
+    "betaMieExtinction": [4.440e-6, 4.440e-6, 4.440e-6],
+    "betaOzoneAbsorption": [0.650e-6, 1.881e-6, 0.085e-6],
+    "sunIntensity": 22,
+    "worldToMeters": 1,
+    "rayleighDensity": 1,
+    "mieDensity": 1,
+    "mieAnisotropy": 0.8,
+    "ozoneDensity": 1,
+    "solarIrradiance": [1, 1, 1],
+    "groundAlbedo": [0.22, 0.23, 0.25],
+    "groundBounceStrength": 0.025,
+    "moonIntensity": 0.02,
+    "nightExposure": 0.65,
+    "shadows": {
+      "mapResolution": 2048,
+      "worldExtent": 160,
+      "filter": "pcf",
+      "bias": -0.00008,
+      "normalBias": 0.005,
+      "filterRadius": 1.0,
+      "cameraNear": 0.1,
+      "cameraFarMultiplier": 4,
+      "lightOffsetMultiplier": 1.75,
+      "lightIntensity": 1
+    },
+    "lutResolution": {
+      "transmittance": [256, 64],
+      "multipleScattering": [32, 32],
+      "skyReflection": [256, 128],
+      "skyIrradiance": [9, 1]
+    },
+    "skyReflectionUpdateIntervalSeconds": 0.5,
+    "localFogDensity": 0,
+    "fogBaseHeight": 0,
+    "fogHeightFalloff": 0.01,
+    "exposure": 0.25,
+    "weatherTransitionRate": 1.5,
+    "sunAngularDiameterDegrees": 0.533,
+    "moonAngularDiameterDegrees": 0.518,
+    "latitude": 3.139,
+    "dayLengthSeconds": 105
+  },
+  "clouds": {
+    "enabled": true,
+    "minAltitude": 1200,
+    "thickness": 1800,
+    "scale": 1,
+    "windSpeed": 32,
+    "windAngle": 0.6,
+    "temporalBlend": 0.88,
+    "reprojectionDistance": 18000,
+    "shadowStrength": 0.85,
+    "noiseResolution": {
+      "shape": 48,
+      "detail": 24,
+      "weather": 128
+    }
+  },
+  "qualityPresets": {
+    "Low": {
+      "primarySteps": 16,
+      "lightSteps": 2,
+      "aerialSteps": 4
+    },
+    "Medium": {
+      "primarySteps": 32,
+      "lightSteps": 4,
+      "aerialSteps": 6
+    },
+    "High": {
+      "primarySteps": 64,
+      "lightSteps": 6,
+      "aerialSteps": 8
+    },
+    "Ultra": {
+      "primarySteps": 128,
+      "lightSteps": 12,
+      "aerialSteps": 8
+    },
+    "Ultra (Full)": {
+      "primarySteps": 128,
+      "lightSteps": 12,
+      "aerialSteps": 8
+    }
+  },
+  "weatherPresets": {
+    "Clear": {
+      "coverage": 0.14,
+      "density": 0.55,
+      "erosion": 0.55,
+      "turbulence": 0.45
+    },
+    "Scattered": {
+      "coverage": 0.42,
+      "density": 0.85,
+      "erosion": 0.6,
+      "turbulence": 0.65
+    },
+    "Broken": {
+      "coverage": 0.68,
+      "density": 1,
+      "erosion": 0.55,
+      "turbulence": 0.7
+    },
+    "Dense": {
+      "coverage": 0.75,
+      "density": 1.15,
+      "erosion": 0.45,
+      "turbulence": 0.8
+    },
+    "Overcast": {
+      "coverage": 0.92,
+      "density": 1.25,
+      "erosion": 0.35,
+      "turbulence": 0.6
+    }
+  }
+}
