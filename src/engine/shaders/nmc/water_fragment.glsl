@@ -235,9 +235,9 @@ void main() {
   vec3 ssrColor = envReflection;
   float ssrConfidence = 0.0;
 
-  int maxSsrSteps = uWaterQuality == 0 ? 28 : (uWaterQuality == 1 ? 44 : 64);
-  int maxBinarySteps = uWaterQuality == 0 ? 4 : (uWaterQuality == 1 ? 5 : 6);
-  float baseStride = max(0.06, dist * 0.012);
+  int maxSsrSteps = uWaterQuality == 0 ? 16 : (uWaterQuality == 1 ? 44 : 64);
+  int maxBinarySteps = uWaterQuality == 0 ? 3 : (uWaterQuality == 1 ? 5 : 6);
+  float baseStride = uWaterQuality == 0 ? max(0.12, dist * 0.02) : max(0.06, dist * 0.012);
   float maxStride = max(4.2, dist * 0.075);
   float jitter = interleavedGradientNoise(gl_FragCoord.xy);
   vec3 point = vViewPosition + geomNormalView * max(0.02, dist * 0.0015) + direction * (baseStride * jitter);
