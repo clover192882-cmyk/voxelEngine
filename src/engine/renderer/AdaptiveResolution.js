@@ -92,36 +92,13 @@ export class AdaptiveResolution {
     if (cpuMs >= targetFrameMs * 0.9) {
       this.highSamples = 0
       this.lowSamples = 0
-      this.qualityHighSamples = 0
-      this.qualityLowSamples = 0
       return
-    }
-
-    if (this.averageFrameMs > targetFrameMs * 1.3) {
-      this.qualityHighSamples++
-      this.qualityLowSamples = 0
-      if (this.qualityHighSamples >= 3 && this.performanceTier > 0) {
-        this.performanceTier--
-        this.renderer.setAdaptivePerformanceTier?.(this.performanceTier)
-        this.qualityHighSamples = 0
-      }
-    } else if (this.averageFrameMs < targetFrameMs * 1.05) {
-      this.qualityLowSamples++
-      this.qualityHighSamples = 0
-      if (this.qualityLowSamples >= 120 && this.performanceTier < 2) {
-        this.performanceTier++
-        this.renderer.setAdaptivePerformanceTier?.(this.performanceTier)
-        this.qualityLowSamples = 0
-      }
-    } else {
-      this.qualityHighSamples = 0
-      this.qualityLowSamples = 0
     }
 
     if (this.averageFrameMs > targetFrameMs * 1.15) {
       this.highSamples++
       this.lowSamples = 0
-    } else if (this.averageFrameMs < targetFrameMs * 1.05) {
+    } else if (this.averageFrameMs < targetFrameMs * 0.85) {
       this.lowSamples++
       this.highSamples = 0
     } else {
@@ -157,7 +134,6 @@ export class AdaptiveResolution {
       averageGpuMs: this.averageGpuMs,
       averageFrameMs: this.averageFrameMs,
       timingSource: this.timingSource,
-      performanceTier: this.performanceTier,
       adjustments: this.adjustments,
     }
   }
