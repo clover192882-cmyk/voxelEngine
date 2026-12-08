@@ -30,14 +30,14 @@
     "nightExposure": 0.65,
     "shadows": {
       "mapResolution": 2048,
-      "worldExtent": 160,
+      "worldExtent": 80,
       "filter": "pcf",
-      "bias": -0.00008,
-      "normalBias": 0.005,
-      "filterRadius": 1.0,
-      "cameraNear": 0.1,
-      "cameraFarMultiplier": 4,
-      "lightOffsetMultiplier": 1.75,
+      "bias": 0,
+      "normalBias": 0,
+      "filterRadius": 0.75,
+      "cameraNear": 1,
+      "cameraFarMultiplier": 3,
+      "lightOffsetMultiplier": 1.5,
       "lightIntensity": 1
     },
     "lutResolution": {

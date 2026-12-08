@@ -107,8 +107,9 @@ float reflectedDepthGap(vec3 point, out vec2 uv) {
   uv = clip.xy / clip.w * 0.5 + 0.5;
   float depth = texture2D(uSceneDepthTex, uv).r;
   if (depth >= 1.0) return -1e6;
-  vec4 surface = uInvProjection * vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
-  return surface.z / surface.w - point.z;
+  float ndcZ = depth * 2.0 - 1.0;
+  float surfaceZ = uViewToClip[3][2] / (ndcZ * uViewToClip[2][3] - uViewToClip[2][2]);
+  return surfaceZ - point.z;
 }
 
 vec3 reconstructViewPos(vec2 uv, float rawDepth) {
@@ -235,15 +236,16 @@ void main() {
   vec3 ssrColor = envReflection;
   float ssrConfidence = 0.0;
 
-  int maxSsrSteps = uWaterQuality == 0 ? 16 : (uWaterQuality == 1 ? 44 : 64);
-  int maxBinarySteps = uWaterQuality == 0 ? 3 : (uWaterQuality == 1 ? 5 : 6);
-  float baseStride = uWaterQuality == 0 ? max(0.12, dist * 0.02) : max(0.06, dist * 0.012);
+  int maxSsrSteps = uWaterQuality == 0 ? 28 : (uWaterQuality == 1 ? 44 : 64);
+  int maxBinarySteps = uWaterQuality == 0 ? 4 : (uWaterQuality == 1 ? 5 : 6);
+  float baseStride = max(0.06, dist * 0.012);
   float maxStride = max(4.2, dist * 0.075);
   float jitter = interleavedGradientNoise(gl_FragCoord.xy);
   vec3 point = vViewPosition + geomNormalView * max(0.02, dist * 0.0015) + direction * (baseStride * jitter);
   float stride = baseStride;
   float prevGap = -1.0;
 
+  if (direction.z < 0.75 && dist < 145.0) {
   for (int i = 0; i < 64; i++) {
     if (i >= maxSsrSteps) break;
     vec3 previous = point;
@@ -285,6 +287,7 @@ void main() {
     }
     prevGap = gap;
     stride = min(stride * 1.09, maxStride);
+  }
   }
 
   vec3 reflection = mix(envReflection, ssrColor, ssrConfidence);

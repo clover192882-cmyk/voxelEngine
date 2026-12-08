@@ -293,7 +293,7 @@ export class Renderer {
     const phase = this.environment.elapsed * Math.PI * 2 / this.environment.dayLengthSeconds + Math.PI * 0.1
     const sunDirection = this.sharedUniforms.sunDirection.value
     sunDirection.set(Math.cos(phase) * 0.72, Math.sin(phase), Math.sin(phase) * 0.69).normalize()
-    this.sun.position.copy(sunDirection)
+    if (!this.atmospherePipeline) this.sun.position.copy(sunDirection)
     const daylight = Math.max(0, Math.min(1, (sunDirection.y + 0.12) / 0.4))
     const sunset = (1 - Math.max(0, Math.min(1, (Math.abs(sunDirection.y) - 0.04) / 0.28))) * daylight
     this.sharedUniforms.environmentTime.value = this.environment.elapsed

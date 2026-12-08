@@ -2,6 +2,7 @@ import {
   Color,
   DataArrayTexture,
   DepthTexture,
+  BackSide,
   DirectionalLight,
   DoubleSide,
   FrontSide,
@@ -373,6 +374,7 @@ export class NmcAtmospherePipeline {
       vertexShader: terrainVertexShader,
       fragmentShader: terrainFragmentShader,
       side: FrontSide,
+      shadowSide: BackSide,
       lights: true,
       toneMapped: false,
       defines: { ATMO_HAS_THREE_SHADOWS: 1 },
@@ -509,7 +511,6 @@ export class NmcAtmospherePipeline {
     camera.getWorldDirection(uniforms.uCameraForward.value)
     uniforms.uSunDirection.value.copy(this.sunDirection)
     uniforms.uCloudsEnabled.value = this.cloudsEnabled ? 1 : 0
-    this.options.sun.position.copy(this.sunDirection)
     this.options.sun.intensity = this.enabled ? atmosphere.shadows.lightIntensity : 2.15
     if (this.shadowsEnabled && this.enabled) {
       const shadow = this.sunShadowLight.shadow
@@ -523,7 +524,7 @@ export class NmcAtmospherePipeline {
       // unnecessarily expensive. Keep the map stable between meaningful
       // camera shifts and sun-angle changes; the center remains texel aligned.
       const cameraShifted = !this.shadowInitialized
-        || this.shadowTargetPosition.distanceToSquared(this.shadowFollowPosition) >= 9
+        || this.shadowTargetPosition.distanceToSquared(this.shadowFollowPosition) >= 1
       const sunShifted = !this.shadowInitialized
         || this.shadowSunDirection.dot(this.sunDirection) < 0.99995
       if (cameraShifted || sunShifted) {
@@ -539,6 +540,8 @@ export class NmcAtmospherePipeline {
         shadow.needsUpdate = true
         this.shadowInitialized = true
       }
+    } else {
+      this.options.sun.position.copy(this.sunDirection)
     }
     return clouds
   }
