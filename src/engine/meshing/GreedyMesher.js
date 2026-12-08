@@ -23,6 +23,7 @@ function meshPass(padded, index, dimensions, definitions, algorithm, transparent
   const positions = [], uvs = [], tiles = [], indices = []
   const axisSize = [sizeX, sizeY, sizeZ]
   const coord = [0, 0, 0]
+  const binaryBlocks = algorithm === 'binary' ? new Uint16Array(Math.max(...dimensions)) : null
 
   for (let axis = 0; axis < 3; axis++) {
     const u = (axis + 1) % 3
@@ -37,11 +38,10 @@ function meshPass(padded, index, dimensions, definitions, algorithm, transparent
         for (let j = 0; j < heightSize; j++) {
           if (algorithm === 'binary' && widthSize <= 16) {
             let occupied = 0, hiddenFaces = 0
-            const blocks = new Uint16Array(widthSize)
             for (let i = 0; i < widthSize; i++) {
               coord[axis] = slice; coord[u] = i; coord[v] = j
               const block = padded[index(coord[0], coord[1], coord[2])]
-              blocks[i] = block
+              binaryBlocks[i] = block
               if (block === BLOCKS.AIR) continue
               const opaque = isBlockOpaque(block, definitions)
               if (transparentPass ? opaque : !opaque) continue
@@ -59,8 +59,8 @@ function meshPass(padded, index, dimensions, definitions, algorithm, transparent
               const bit = exposed & -exposed
               const i = 31 - Math.clz32(bit)
               mask[j * widthSize + i] = transparentPass
-                ? blocks[i] + 1
-                : faceTexture(blocks[i], axis, positive, definitions) + 1
+                ? binaryBlocks[i] + 1
+                : faceTexture(binaryBlocks[i], axis, positive, definitions) + 1
               exposed &= exposed - 1
             }
             n += widthSize
