@@ -8,7 +8,6 @@
 **Language:** JavaScript ES Modules  
 **Rendering backend:** Three.js / WebGL 2  
 **Development approach:** Renderer-first, mobile-first, modular architecture  
-**Reference hardware:** Vivo Y39 5G
 
 ---
 
