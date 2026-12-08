@@ -1,10 +1,10 @@
 // Both the full-detail radius and transition width are measured in world blocks.
 uniform vec2 uTextureLodRange;
 
-vec4 sampleBlock(highp sampler2DArray atlasTexture, vec2 uv, float layer, float meshLod, float horizontalDistance) {
+vec4 sampleBlock(highp sampler2DArray atlasTexture, vec2 uv, float layer, float meshLod, float cameraDistance) {
   vec2 dx = dFdx(uv);
   vec2 dy = dFdy(uv);
-  float blend = smoothstep(uTextureLodRange.x, uTextureLodRange.x + uTextureLodRange.y, horizontalDistance);
+  float blend = smoothstep(uTextureLodRange.x, uTextureLodRange.x + uTextureLodRange.y, cameraDistance);
   vec2 size = vec2(textureSize(atlasTexture, 0).xy);
   vec4 sharp = vec4(0.0);
   if (blend < 1.0) {

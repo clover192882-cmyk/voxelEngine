@@ -24,7 +24,7 @@ varying vec3 vViewPosition;
 
 void main() {
   float tile = floor(vTile + 0.5);
-  vec4 texel = sampleBlock(atlas, vUv, tile, vLodLevel, distance(vWorldPosition.xz, cameraPosition.xz));
+  vec4 texel = sampleBlock(atlas, vUv, tile, vLodLevel, length(vViewPosition));
   vec3 surfaceNormal = normalize(vNormal);
   float waveA = 0.0;
   float waveB = 0.0;

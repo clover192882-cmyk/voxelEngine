@@ -51,7 +51,9 @@ export class Renderer {
     this.blockTextureArray = null
     this.sharedUniforms = {
       atlas: { value: null },
-      uTextureLodRange: { value: new Vector2(config.world.viewRadius * config.world.sectionSize, config.world.sectionSize) },
+      // Texture LOD starts at four blocks and finishes fading at twelve.
+      // Geometry LOD is selected separately per streamed section.
+      uTextureLodRange: { value: new Vector2(4, 8) },
       lodDebug: { value: 0 },
       sunDirection: { value: sun.position.clone().normalize() },
       fogColor: { value: SKY },
