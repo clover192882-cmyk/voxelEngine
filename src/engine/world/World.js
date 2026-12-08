@@ -181,14 +181,18 @@ export class World {
     const requestId = this.requested.get(key)
     if (requestId !== undefined) this.workers.cancelQueued(requestId)
     this.requested.delete(key)
-    this.loaded.delete(key)
-    this.batches.remove(key)
     if (this.desired.has(key)) {
+      // Keep the current mesh visible while its replacement is built. Removing
+      // it here exposes the entire section as air until the worker finishes.
+      this.batches.discardPending(key)
       const lodStep = this.desiredLevels.get(key) ?? 1
       const openSectionBoundaries = this.sectionBoundaryFlags(sx, sy, sz)
       const boundaryKey = JSON.stringify(openSectionBoundaries)
       this.desiredBoundaryKeys.set(key, boundaryKey)
       this.jobQueue.push({ sx, sy, sz, key, lodStep, priority: 0, openSectionBoundaries, boundaryKey })
+    } else {
+      this.loaded.delete(key)
+      this.batches.remove(key)
     }
   }
 
