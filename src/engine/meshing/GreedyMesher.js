@@ -50,7 +50,9 @@ function meshPass(padded, index, dimensions, definitions, algorithm, transparent
     ? new Uint16Array(binaryMetadata.rowCodeCount * maxDimension)
     : null
   const binaryRowCoverage = binaryRowMasks ? new Uint16Array(maxDimension) : null
-  const stride = [1, sideX * sideZ, sideX]
+  const paddedSizeX = sizeX + 2
+  const paddedSizeZ = sizeZ + 2
+  const stride = [1, paddedSizeX * paddedSizeZ, paddedSizeX]
 
   for (let axis = 0; axis < 3; axis++) {
     const u = (axis + 1) % 3
