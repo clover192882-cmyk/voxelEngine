@@ -367,6 +367,7 @@ export class NmcAtmospherePipeline {
         ...UniformsUtils.clone(UniformsLib.lights),
         ...uniforms,
         uShadowMap: { value: null },
+        uTextureLodRange: this.options.textureLodRange,
         uShadowMatrix: { value: new Matrix4() },
         uShadowEnabled: { value: 0 },
         uBlockTextures: { value: this.blockTextureArray },

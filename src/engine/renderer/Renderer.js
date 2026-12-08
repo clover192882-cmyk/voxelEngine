@@ -51,6 +51,7 @@ export class Renderer {
     this.blockTextureArray = null
     this.sharedUniforms = {
       atlas: { value: null },
+      uTextureLodRange: { value: new Vector2(config.world.viewRadius * config.world.sectionSize, config.world.sectionSize) },
       lodDebug: { value: 0 },
       sunDirection: { value: sun.position.clone().normalize() },
       fogColor: { value: SKY },
@@ -121,6 +122,7 @@ export class Renderer {
       ...this.config.environment,
       ...this.environment,
       sun: this.sun,
+      textureLodRange: this.sharedUniforms.uTextureLodRange,
     }).initialize(this.blockTextureArray)
     const size = this.renderer.getSize(new Vector2())
     this.atmospherePipeline.resize(size.x, size.y)

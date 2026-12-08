@@ -15,7 +15,7 @@ varying vec3 vWorldNormal;
 in vec4 vShadowCoord;
 
 void main() {
-  vec4 diffuse = sampleBlock(uBlockTextures, vUv, vLayer, vLodLevel);
+  vec4 diffuse = sampleBlock(uBlockTextures, vUv, vLayer, vLodLevel, distance(vWorldPosition.xz, uCameraPosition.xz));
   
   if (uAlphaCutoff > 0.0 && diffuse.a < uAlphaCutoff) {
     discard;
