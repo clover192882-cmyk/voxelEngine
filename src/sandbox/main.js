@@ -13,7 +13,7 @@ const engine = new VoxelEngine({
     createWorker: () => new Worker(new URL('./DemoGenerator.worker.js', import.meta.url), { type: 'module' }),
     options: {},
   },
-  world: { sectionSize: 16, height: 48, viewRadius: 3, farRadius: 10 },
+  world: { sectionSize: 16, height: 48, viewRadius: 3 },
   renderer: { targetFPS: 60, minPixelRatio: 0.65, maxPixelRatio: 1.25 },
   environment: { enabled: true, clouds: true, dayLengthSeconds: 180 },
   streaming: { maxWorkers: 3, uploadBudgetMs: 2, maxPendingJobs: 12 },
